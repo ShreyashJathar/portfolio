@@ -262,3 +262,31 @@ if (!reduceMotion && finePointer) {
     });
   });
 }
+
+// Live GitHub profile and repository integration (public API, no token required)
+(async function loadGitHubProfile(){
+  const username = "ShreyashJathar";
+  const profileUrl = `https://api.github.com/users/${username}`;
+  const reposUrl = `https://api.github.com/users/${username}/repos?sort=updated&per_page=6`;
+  const setText = (id, value) => { const el = document.getElementById(id); if(el) el.textContent = value; };
+  const repoHost = document.getElementById("github-repos-list");
+  try {
+    const [profileResponse, reposResponse] = await Promise.all([fetch(profileUrl), fetch(reposUrl)]);
+    if(!profileResponse.ok || !reposResponse.ok) throw new Error("GitHub API unavailable");
+    const profile = await profileResponse.json();
+    const repos = await reposResponse.json();
+    setText("github-bio", profile.bio || "Computer Science student building and learning through projects.");
+    setText("github-repos", profile.public_repos ?? "—");
+    setText("github-followers", profile.followers ?? "—");
+    setText("github-following", profile.following ?? "—");
+    const avatar = document.getElementById("github-avatar");
+    if(avatar && profile.avatar_url){ avatar.innerHTML = ""; const img=document.createElement("img"); img.src=profile.avatar_url; img.alt="GitHub profile avatar"; img.loading="lazy"; avatar.appendChild(img); }
+    if(repoHost){
+      const topRepos = repos.filter(r => !r.fork).slice(0,4);
+      repoHost.innerHTML = topRepos.length ? topRepos.map(repo => `<article class="github-repo"><h4><a href="${repo.html_url}" target="_blank" rel="noopener noreferrer">${repo.name}</a></h4><p>${repo.description || "Public project repository."}</p><div class="github-repo-meta"><span class="github-language"><i class="github-language-dot"></i>${repo.language || "Code"}</span><span>★ ${repo.stargazers_count}</span><span>⑂ ${repo.forks_count}</span></div></article>`).join("") : `<div class="github-empty">No public repositories found yet. <a href="https://github.com/${username}">Visit GitHub</a></div>`;
+    }
+  } catch(error) {
+    setText("github-bio", "Explore my public projects and code on GitHub.");
+    if(repoHost) repoHost.innerHTML = `<div class="github-empty">Live GitHub data couldn't load right now. <a href="https://github.com/${username}" target="_blank" rel="noopener noreferrer">Open GitHub profile ↗</a></div>`;
+  }
+})();

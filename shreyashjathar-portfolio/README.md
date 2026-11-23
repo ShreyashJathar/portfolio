@@ -14,3 +14,11 @@ A responsive, dark-themed personal portfolio built with plain HTML, CSS and Java
 
 ## Deploy
 You can deploy this folder using Netlify, Render Static Sites, GitHub Pages, or any static hosting provider. For Netlify, drag the extracted folder into the deploy area or connect the GitHub repository.
+
+
+## Portfolio v3 additions
+- Skills grouped into frontend, backend, database, deployment/tools, and software quality categories.
+- Contact form creates a prefilled email draft via mailto (no backend; visitor must send it).
+- LinkedIn and Instagram links surfaced in contact/social metadata.
+- Social preview banner added as `social-preview.png` and referenced by Open Graph/Twitter tags.
+- Responsive contact form and skills layout refinements.

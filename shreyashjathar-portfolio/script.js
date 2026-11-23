@@ -290,3 +290,20 @@ if (!reduceMotion && finePointer) {
     if(repoHost) repoHost.innerHTML = `<div class="github-empty">Live GitHub data couldn't load right now. <a href="https://github.com/${username}" target="_blank" rel="noopener noreferrer">Open GitHub profile ↗</a></div>`;
   }
 })();
+
+// Contact form: prepares a mailto draft (no backend service required).
+const contactForm = document.getElementById("contact-form");
+if (contactForm) {
+  contactForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = document.getElementById("contact-name")?.value.trim() || "";
+    const email = document.getElementById("contact-email")?.value.trim() || "";
+    const subject = document.getElementById("contact-subject")?.value.trim() || "Portfolio contact";
+    const message = document.getElementById("contact-message")?.value.trim() || "";
+    const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+    const url = `mailto:shreyashjathar1@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const note = document.getElementById("contact-form-note");
+    if (note) note.textContent = "Opening your email app with the message prepared…";
+    window.location.href = url;
+  });
+}

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="tokyonight">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,7 +9,7 @@
   <meta name="author" content="Shreyash Jathar" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="https://shreyashjathar.com/" />
-  <meta name="theme-color" content="#080b12" />
+  <meta name="theme-color" content="#0d1017" />
 
   <!-- Open Graph / WhatsApp / Facebook -->
   <meta property="og:type" content="website" />
@@ -31,7 +31,7 @@
   <meta name="twitter:image" content="https://shreyashjathar.com/social-preview.png" />
 
   <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230e1320'/%3E%3Ctext x='50%25' y='65%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='50' fill='%238d80ff'%3ESJ%3C/text%3E%3Ccircle cx='78' cy='68' r='6' fill='%2372d9d0'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230d1017' stroke='%237aa2f7' stroke-width='4'/%3E%3Ctext x='50%25' y='62%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='800' font-size='44' fill='%237aa2f7'%3ESJ%3C/text%3E%3Crect x='74' y='64' width='10' height='14' fill='%239ece6a'/%3E%3C/svg%3E" />
 
   <!-- Structured Data (JSON-LD) for Google Search -->
   <script type="application/ld+json">
@@ -58,85 +58,233 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="scroll-progress" id="scroll-progress"></div>
-  <div class="particle-field" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="crt-scanlines" aria-hidden="true"></div>
+  <canvas class="node-graph-bg" id="node-graph-bg" aria-hidden="true"></canvas>
+
+  <!-- Neovim Bufferline / Tmux Top Bar -->
   <header class="nav-wrap">
-    <nav class="nav container">
-      <a class="brand" href="#home">Shreyash Jathar</a>
-      <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-      <div class="nav-links">
-        <a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a>
-        <a href="#journey">Journey</a><a href="#github">GitHub</a><a class="nav-contact" href="#contact">Let's talk <span>↗</span></a>
+    <nav class="nav container" aria-label="Buffer navigation">
+      <div class="nav-left">
+        <a class="brand" href="#home">
+          <span class="tmux-session">[0]</span>
+          <span class="brand-name">nvim ~/shreyashjathar.com</span>
+        </a>
+      </div>
+      <div class="nav-actions-mobile">
+        <button class="cmd-trigger-mobile" id="cmd-trigger-mobile" type="button" aria-label="Open terminal command bar">:&gt;_</button>
+        <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">[≡]</button>
+      </div>
+      <div class="nav-links" id="nav-links">
+        <a class="buffer-tab active" href="#home" data-section="home"><span class="buf-icon">~</span>init.lua</a>
+        <a class="buffer-tab" href="#about" data-section="about"><span class="buf-icon">#</span>about.md</a>
+        <a class="buffer-tab" href="#skills" data-section="skills"><span class="buf-icon">λ</span>skills.lua</a>
+        <a class="buffer-tab" href="#projects" data-section="projects"><span class="buf-icon">📁</span>projects/</a>
+        <a class="buffer-tab" href="#github" data-section="github"><span class="buf-icon">⎇</span>github.sh</a>
+        <a class="buffer-tab" href="#journey" data-section="journey"><span class="buf-icon">⌥</span>journey.log</a>
+        <a class="buffer-tab nav-contact" href="#contact" data-section="contact"><span class="buf-icon">✉</span>contact.sh</a>
+        <button class="spatial-toggle" id="spatial-toggle-btn" type="button" title="Toggle Spatial / Infinite Canvas Navigation">
+          <span>[::]</span> canvas
+        </button>
+        <button class="cmd-trigger" id="cmd-trigger" type="button" title="Open interactive terminal (Ctrl+K or :)">
+          <span>:terminal</span>
+          <kbd>Ctrl+K</kbd>
+        </button>
       </div>
     </nav>
   </header>
 
-  <main>
-    <section class="hero container" id="home">
+  <div class="spatial-viewport" id="spatial-viewport">
+    <main id="spatial-world">
+      <svg class="spatial-edges" id="spatial-edges" aria-hidden="true"></svg>
+    <!-- HERO / NEOVIM DASHBOARD + NEOFETCH -->
+    <section class="hero container" id="home" data-buffer="~/init.lua">
       <div class="cursor-glow" aria-hidden="true"></div>
       <div class="hero-copy reveal">
-        <div class="eyebrow"><span class="status-dot"></span> <span class="role-text" id="role-text">B.SC. COMPUTER SCIENCE &middot; SOFTWARE DEVELOPER</span><span class="role-cursor" aria-hidden="true">|</span></div>
-        <h1>Turning curiosity<br>into <span class="gradient-text">creation.</span></h1>
-        <p class="hero-lead">Hi, I'm <strong>Shreyash Jathar</strong> — a Computer Science student and aspiring software developer focused on building practical web applications, learning full-stack development and turning ideas into useful digital products.</p>
+        <div class="terminal-prompt-line">
+          <span class="prompt-user">shreyash@pune</span><span class="prompt-sep">:</span><span class="prompt-path">~/portfolio</span><span class="prompt-dollar">$</span>
+          <span class="prompt-cmd">whoami --live</span>
+        </div>
+        <div class="eyebrow">
+          <span class="status-dot"></span>
+          <span class="role-text" id="role-text">B.SC. COMPUTER SCIENCE · SOFTWARE DEVELOPER</span><span class="role-cursor" aria-hidden="true">█</span>
+        </div>
+        <h1>
+          <span class="syntax-keyword">return</span> { <br>
+          &nbsp;&nbsp;goal = <span class="gradient-text">"Turning curiosity into creation."</span><br>
+          }
+        </h1>
+        <p class="hero-lead">
+          <span class="syntax-comment">--</span> Hi, I'm <strong>Shreyash Jathar</strong> — a Computer Science student and aspiring software developer focused on building practical web applications, learning full-stack development and turning ideas into useful digital products.
+        </p>
         <div class="hero-actions">
-          <a class="button primary" href="#projects">Explore my work <span>↗</span></a>
-          <a class="button secondary" href="#contact">Get in touch</a>
+          <a class="button primary" href="#projects"><span>[Enter]</span> ./explore-work.sh <span>↗</span></a>
+          <a class="button secondary" href="#contact"><span>[c]</span> :contact</a>
+          <button class="button tertiary" id="hero-terminal-btn" type="button"><span>[:]</span> interactive_cli</button>
         </div>
-        <div class="hero-meta"><span>📍 Daund, Pune, Maharashtra, India</span><span>✦ Always learning</span></div>
+        <div class="hero-meta">
+          <span><span class="meta-key">loc:</span> Daund, Pune, Maharashtra, India</span>
+          <span><span class="meta-key">mode:</span> Always learning</span>
+          <span><span class="meta-key">tip:</span> Press <kbd>:</kbd> or <kbd>Ctrl+K</kbd> for terminal</span>
+        </div>
       </div>
+
       <div class="hero-visual reveal">
-        <div class="motion-orb orb-one"></div><div class="motion-orb orb-two"></div>
-        <div class="spark spark-one">✦</div><div class="spark spark-two">✧</div>
-        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-        <div class="profile-card">
-          <div class="card-top"><span class="window-dots">● ● ●</span></div>
-          <div class="monogram">S<span>J</span></div>
-          <div class="profile-caption"><span class="caption-line"></span><div><strong>SHREYASH JATHAR</strong><small>Developer in progress</small></div></div>
-          <div class="floating-chip chip-code">⌘ &nbsp; Build · Learn · Repeat</div>
-          <div class="floating-chip chip-star">✳ &nbsp; Curious by nature</div>
+        <div class="nvim-window neofetch-card profile-card">
+          <div class="window-bar">
+            <div class="window-dots-group" aria-hidden="true">
+              <span class="dot red"></span>
+              <span class="dot yellow"></span>
+              <span class="dot green"></span>
+            </div>
+            <span class="window-title">zsh — neofetch --user shreyash</span>
+            <span class="window-badge">utf-8</span>
+          </div>
+          <div class="neofetch-body">
+            <div class="ascii-morph-stage">
+              <canvas id="ascii-morph-canvas" width="220" height="190" aria-label="Interactive morphing ASCII art"></canvas>
+              <button class="morph-pill" id="ascii-morph-btn" type="button" title="Click to morph ASCII particle art">
+                <span>morph:</span> <strong id="ascii-shape-name">SJ</strong> <span>↻</span>
+              </button>
+            </div>
+            <div class="neofetch-info">
+              <div class="nf-header"><strong>shreyash</strong>@<span>shreyashjathar.com</span></div>
+              <div class="nf-divider">─────────────────────────────</div>
+              <div class="nf-row"><span>OS:</span> B.Sc. Computer Science (S.Y.)</div>
+              <div class="nf-row"><span>Host:</span> Savitribai Phule Pune Univ.</div>
+              <div class="nf-row"><span>Kernel:</span> Python · Flask · JS · SQL</div>
+              <div class="nf-row"><span>Shell:</span> Full-Stack &amp; Automation</div>
+              <div class="nf-row"><span>Uptime:</span> Building · Learning · Testing</div>
+              <div class="nf-row"><span>Region:</span> Daund, Pune, India</div>
+              <div class="nf-palette" aria-label="Theme color swatches">
+                <i style="background:#f7768e"></i>
+                <i style="background:#ff9e64"></i>
+                <i style="background:#e0af68"></i>
+                <i style="background:#9ece6a"></i>
+                <i style="background:#73daca"></i>
+                <i style="background:#7aa2f7"></i>
+                <i style="background:#bb9af7"></i>
+                <i style="background:#c0caf5"></i>
+              </div>
+            </div>
+          </div>
+          <div class="neofetch-footer">
+            <span><span class="nf-tag">[NORMAL]</span> profile.lua</span>
+            <span>64 lines</span>
+          </div>
         </div>
       </div>
-      <a class="scroll-hint" href="#about">SCROLL TO EXPLORE <span>↓</span></a>
+
+      <a class="scroll-hint" href="#about"><span>:next</span> ~/about.md <span>↓</span></a>
     </section>
 
-    <section class="section container" id="about">
-      <div class="section-kicker">01 / ABOUT ME</div>
-      <div class="about-grid">
-        <div><h2>Not just learning<br>technology. <span class="muted">Building with it.</span></h2></div>
-        <div class="about-text"><p>I'm pursuing a B.Sc. in Computer Science and building my skills through hands-on projects. I'm especially interested in software development, web technologies and creating digital experiences that are useful, intuitive and reliable.</p><p>My process is to start with an idea, break it into manageable pieces, design the user experience, build the features, test them and keep improving. Projects help me connect classroom concepts with real-world problem solving.</p><p>I'm currently strengthening my programming fundamentals and exploring frontend development, Python, Flask, APIs, databases and software testing.</p><p class="accent-note">Goal: grow into a capable full-stack developer by consistently learning, building and collaborating.</p><p class="location-note">📍 Based in Daund, Pune, Maharashtra, India</p></div>
-      </div>
-      <div class="stats">
-        <div class="stat"><strong>01</strong><span>Curiosity first</span></div>
-        <div class="stat"><strong>02</strong><span>Learn by building</span></div>
-        <div class="stat"><strong>03</strong><span>Improve every day</span></div>
+    <!-- 01 / ABOUT ME -->
+    <section class="section container" id="about" data-buffer="~/about.md">
+      <div class="buffer-frame reveal">
+        <div class="buffer-header">
+          <span class="buffer-tab-label"><span class="buf-dot"></span> ~/portfolio/about.md</span>
+          <span class="buffer-meta">markdown · read-only · 01</span>
+        </div>
+        <div class="buffer-content">
+          <div class="section-kicker">01 / ABOUT ME</div>
+          <div class="about-grid">
+            <div>
+              <h2><span class="md-hash">#</span> Not just learning<br>technology. <span class="muted">Building with it.</span></h2>
+            </div>
+            <div class="about-text code-lines">
+              <p><span class="ln">01</span>I'm pursuing a B.Sc. in Computer Science and building my skills through hands-on projects. I'm especially interested in software development, web technologies and creating digital experiences that are useful, intuitive and reliable.</p>
+              <p><span class="ln">02</span>My process is to start with an idea, break it into manageable pieces, design the user experience, build the features, test them and keep improving. Projects help me connect classroom concepts with real-world problem solving.</p>
+              <p><span class="ln">03</span>I'm currently strengthening my programming fundamentals and exploring frontend development, Python, Flask, APIs, databases and software testing.</p>
+              <p class="accent-note"><span class="ln">04</span>&gt; Goal: grow into a capable full-stack developer by consistently learning, building and collaborating.</p>
+              <p class="location-note"><span class="ln">05</span>📍 Based in Daund, Pune, Maharashtra, India</p>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat"><strong>01</strong><span>Curiosity first</span></div>
+            <div class="stat"><strong>02</strong><span>Learn by building</span></div>
+            <div class="stat"><strong>03</strong><span>Improve every day</span></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="section skills-section" id="skills">
+    <!-- 02 / TOOLKIT -->
+    <section class="section skills-section" id="skills" data-buffer="~/skills.lua">
       <div class="container">
-        <div class="section-kicker">02 / TOOLKIT</div>
-        <div class="section-heading"><h2>Things I'm learning<br><span class="muted">& working with.</span></h2><p>I believe strong fundamentals and consistent practice matter more than a long list of tools.</p></div>
+        <div class="section-kicker">02 / TOOLKIT — ~/skills.lua</div>
+        <div class="section-heading">
+          <h2><span class="syntax-keyword">local</span> toolkit = {<br><span class="muted">&nbsp;&nbsp;-- things I work with</span></h2>
+          <p>I believe strong fundamentals and consistent practice matter more than a long list of tools.</p>
+        </div>
         <div class="skill-grid skill-grid-categorized">
-          <article class="skill-card reveal"><div class="skill-icon">⌘</div><h3>Frontend Development</h3><p>HTML · CSS · JavaScript</p><span class="skill-level">UI & responsive layouts</span></article>
-          <article class="skill-card reveal"><div class="skill-icon">⚙</div><h3>Backend Development</h3><p>Python · Flask · REST APIs</p><span class="skill-level">Learning & building</span></article>
-          <article class="skill-card reveal"><div class="skill-icon">▤</div><h3>Database</h3><p>SQLite · MySQL</p><span class="skill-level">Data storage & queries</span></article>
-          <article class="skill-card reveal"><div class="skill-icon">◈</div><h3>Tools & Deployment</h3><p>Git · GitHub · Netlify · Render</p><span class="skill-level">Project workflow</span></article>
-          <article class="skill-card reveal"><div class="skill-icon">⌕</div><h3>Software Quality</h3><p>Manual testing · Test cases · Bug reports</p><span class="skill-level">Testing practice</span></article>
+          <article class="skill-card nvim-card reveal">
+            <div class="card-bar"><span>frontend.lua</span><span class="card-lang">UI</span></div>
+            <div class="skill-icon">⌘</div>
+            <h3>Frontend Development</h3>
+            <p>HTML · CSS · JavaScript</p>
+            <span class="skill-level">-- UI &amp; responsive layouts</span>
+          </article>
+          <article class="skill-card nvim-card reveal">
+            <div class="card-bar"><span>backend.py</span><span class="card-lang">API</span></div>
+            <div class="skill-icon">⚙</div>
+            <h3>Backend Development</h3>
+            <p>Python · Flask · REST APIs</p>
+            <span class="skill-level">-- Learning &amp; building</span>
+          </article>
+          <article class="skill-card nvim-card reveal">
+            <div class="card-bar"><span>database.sql</span><span class="card-lang">SQL</span></div>
+            <div class="skill-icon">▤</div>
+            <h3>Database</h3>
+            <p>SQLite · MySQL</p>
+            <span class="skill-level">-- Data storage &amp; queries</span>
+          </article>
+          <article class="skill-card nvim-card reveal">
+            <div class="card-bar"><span>devops.sh</span><span class="card-lang">GIT</span></div>
+            <div class="skill-icon">◈</div>
+            <h3>Tools &amp; Deployment</h3>
+            <p>Git · GitHub · Netlify · Render</p>
+            <span class="skill-level">-- Project workflow</span>
+          </article>
+          <article class="skill-card nvim-card reveal">
+            <div class="card-bar"><span>quality.spec</span><span class="card-lang">QA</span></div>
+            <div class="skill-icon">⌕</div>
+            <h3>Software Quality</h3>
+            <p>Manual testing · Test cases · Bug reports</p>
+            <span class="skill-level">-- Testing practice</span>
+          </article>
+        </div>
+
+        <!-- Interactive Node & Graph Connections Panel -->
+        <div class="knowledge-graph-panel nvim-window reveal" id="knowledge-graph-panel">
+          <div class="window-bar">
+            <div class="window-dots-group" aria-hidden="true">
+              <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+            </div>
+            <span class="window-title">~/portfolio/graph.dot — Interactive Skill &amp; Project Graph (drag or hover nodes)</span>
+            <span class="window-badge" id="graph-active-node">hover / drag node</span>
+          </div>
+          <div class="graph-canvas-wrap">
+            <canvas id="knowledge-graph-canvas"></canvas>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section container projects-section" id="projects">
-      <div class="section-kicker">03 / SELECTED WORK</div>
-      <div class="section-heading"><h2>Ideas made<br><span class="muted">into projects.</span></h2><p>Explore the thinking, tools and details behind projects I've built.</p></div>
+    <!-- 03 / SELECTED WORK -->
+    <section class="section container projects-section" id="projects" data-buffer="~/projects/">
+      <div class="section-kicker">03 / SELECTED WORK — ls -la ~/projects/</div>
+      <div class="section-heading">
+        <h2>Ideas made<br><span class="muted">into projects.</span></h2>
+        <p>Explore the thinking, tools and details behind projects I've built.</p>
+      </div>
       <div class="project-grid project-grid-upgraded">
-        <article class="project-card project-featured reveal project-case-study">
+        <article class="project-card project-featured nvim-card reveal project-case-study">
           <div class="project-art safar-art project-preview">
+            <div class="art-window-bar"><span>~/projects/safar</span><span>[LIVE]</span></div>
             <div class="route route-one"></div><div class="route route-two"></div>
             <span class="art-label">TRAVEL / WEB APPLICATION</span>
             <div class="safar-word">safar<span>.</span></div><span class="art-sub">YOUR JOURNEY, ORGANIZED.</span>
@@ -147,55 +295,147 @@
             <h3>Safar — Tour Management System</h3>
             <p class="project-summary">A travel management web app concept that brings tour information and trip planning into one organized experience.</p>
             <div class="project-detail-grid">
-              <div><span class="detail-label">ROLE</span><strong>Design & development</strong></div>
+              <div><span class="detail-label">ROLE</span><strong>Design &amp; development</strong></div>
               <div><span class="detail-label">FOCUS</span><strong>Travel management</strong></div>
             </div>
             <div class="tags"><span>Python</span><span>Flask</span><span>SQLite</span><span>HTML</span><span>CSS</span></div>
-            <details class="project-details"><summary>Explore project details <span>＋</span></summary><div class="details-content"><h4>What it is</h4><p>Safar is an exploration of a digital tour-management experience, with a focus on presenting travel information in a clear and approachable way.</p><h4>Highlights</h4><ul><li>Travel-focused web interface</li><li>Tour information and trip organization concept</li><li>Flask-powered application structure</li></ul><h4>What I explored</h4><p>Connecting frontend experiences with backend routes, organizing data and iterating on a real project.</p></div></details>
-            <div class="project-actions"><a class="project-action primary-action" href="https://safar-by-sh.netlify.app/" target="_blank" rel="noopener noreferrer">Live project <span>↗</span></a><a class="project-action" href="https://github.com/ShreyashJathar/Safar-Tour-Management-System" target="_blank" rel="noopener noreferrer">Source code <span>↗</span></a></div>
+            <details class="project-details">
+              <summary>cat README.md — Explore project details <span>+</span></summary>
+              <div class="details-content">
+                <h4>What it is</h4>
+                <p>Safar is an exploration of a digital tour-management experience, with a focus on presenting travel information in a clear and approachable way.</p>
+                <h4>Highlights</h4>
+                <ul>
+                  <li>Travel-focused web interface</li>
+                  <li>Tour information and trip organization concept</li>
+                  <li>Flask-powered application structure</li>
+                </ul>
+                <h4>What I explored</h4>
+                <p>Connecting frontend experiences with backend routes, organizing data and iterating on a real project.</p>
+              </div>
+            </details>
+            <div class="project-actions">
+              <a class="project-action primary-action" href="https://safar-by-sh.netlify.app/" target="_blank" rel="noopener noreferrer">./open-live <span>↗</span></a>
+              <a class="project-action" href="https://github.com/ShreyashJathar/Safar-Tour-Management-System" target="_blank" rel="noopener noreferrer">git source <span>↗</span></a>
+            </div>
           </div>
         </article>
-        <article class="project-card reveal project-case-study">
+
+        <article class="project-card nvim-card reveal project-case-study">
           <div class="project-art telegram-art project-preview">
-            <div class="telegram-glow"></div><div class="telegram-circle"><svg class="telegram-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21.928 2.537a1.5 1.5 0 0 0-1.637-.282L2.738 9.94a1.5 1.5 0 0 0-.083 2.766l5.222 2.238 2.067 5.787a1.5 1.5 0 0 0 2.532.441l3.08-3.08 4.67 3.502a1.5 1.5 0 0 0 2.378-.908l3.16-16.5a1.5 1.5 0 0 0-1.836-1.649zM10.02 13.79l8.69-7.24-6.85 8.22-.38 2.67-1.46-3.65z" fill="currentColor"/></svg></div>
-            <span class="art-label">AUTOMATION / TELEGRAM</span><div class="telegram-chat-bubble bubble-one"><span class="bubble-cmd">/start</span></div><div class="telegram-chat-bubble bubble-two"><span class="bot-status-dot"></span><span>MovieWorld · Ready</span></div>
+            <div class="art-window-bar"><span>~/projects/movieworld-bot</span><span>[BOT]</span></div>
+            <div class="telegram-glow"></div>
+            <div class="telegram-circle">
+              <svg class="telegram-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21.928 2.537a1.5 1.5 0 0 0-1.637-.282L2.738 9.94a1.5 1.5 0 0 0-.083 2.766l5.222 2.238 2.067 5.787a1.5 1.5 0 0 0 2.532.441l3.08-3.08 4.67 3.502a1.5 1.5 0 0 0 2.378-.908l3.16-16.5a1.5 1.5 0 0 0-1.836-1.649zM10.02 13.79l8.69-7.24-6.85 8.22-.38 2.67-1.46-3.65z" fill="currentColor"/></svg>
+            </div>
+            <span class="art-label">AUTOMATION / TELEGRAM</span>
+            <div class="telegram-chat-bubble bubble-one"><span class="bubble-cmd">/start</span></div>
+            <div class="telegram-chat-bubble bubble-two"><span class="bot-status-dot"></span><span>MovieWorld · Ready</span></div>
           </div>
           <div class="project-info project-info-upgraded">
-            <div class="project-meta">02 — BOT · AUTOMATION</div><h3>MovieWorld — Telegram Bot</h3>
+            <div class="project-meta">02 — BOT · AUTOMATION</div>
+            <h3>MovieWorld — Telegram Bot</h3>
             <p class="project-summary">A Python-powered Telegram bot exploring a chat-based way to search and discover movie-related content.</p>
-            <div class="project-detail-grid"><div><span class="detail-label">ROLE</span><strong>Bot development</strong></div><div><span class="detail-label">FOCUS</span><strong>Chat automation</strong></div></div>
+            <div class="project-detail-grid">
+              <div><span class="detail-label">ROLE</span><strong>Bot development</strong></div>
+              <div><span class="detail-label">FOCUS</span><strong>Chat automation</strong></div>
+            </div>
             <div class="tags"><span>Python</span><span>Telegram API</span><span>Automation</span><span>APIs</span></div>
-            <details class="project-details"><summary>Explore project details <span>＋</span></summary><div class="details-content"><h4>What it is</h4><p>A Telegram bot interface that brings movie discovery into a chat workflow.</p><h4>Highlights</h4><ul><li>Telegram command-based interaction</li><li>Python bot logic</li><li>API-oriented project exploration</li></ul><h4>What I explored</h4><p>Building conversational flows, handling user commands and connecting bot experiences with external data.</p></div></details>
-            <div class="project-actions"><a class="project-action primary-action" href="https://web.telegram.org/k/#@Movieworld_by_ShreyashJatharbot" target="_blank" rel="noopener noreferrer">Open bot <span>↗</span></a></div>
+            <details class="project-details">
+              <summary>cat README.md — Explore project details <span>+</span></summary>
+              <div class="details-content">
+                <h4>What it is</h4>
+                <p>A Telegram bot interface that brings movie discovery into a chat workflow.</p>
+                <h4>Highlights</h4>
+                <ul>
+                  <li>Telegram command-based interaction</li>
+                  <li>Python bot logic</li>
+                  <li>API-oriented project exploration</li>
+                </ul>
+                <h4>What I explored</h4>
+                <p>Building conversational flows, handling user commands and connecting bot experiences with external data.</p>
+              </div>
+            </details>
+            <div class="project-actions">
+              <a class="project-action primary-action" href="https://web.telegram.org/k/#@Movieworld_by_ShreyashJatharbot" target="_blank" rel="noopener noreferrer">./open-bot <span>↗</span></a>
+            </div>
           </div>
         </article>
       </div>
     </section>
-    <section class="section container github-section" id="github">
-      <div class="section-kicker">04 / OPEN SOURCE & ACTIVITY</div>
-      <div class="section-heading"><h2>Code, commits<br><span class="muted">&amp; curiosity.</span></h2><p>A live snapshot of my public GitHub profile and repositories.</p></div>
-      <div class="github-panel reveal">
-        <div class="github-profile-head"><div class="github-avatar" id="github-avatar">SJ</div><div class="github-profile-copy"><h3>Shreyash Jathar</h3><p id="github-bio">Loading GitHub profile…</p><a href="https://github.com/ShreyashJathar" target="_blank" rel="noopener noreferrer">@ShreyashJathar ↗</a></div><a class="project-action primary-action github-follow" href="https://github.com/ShreyashJathar" target="_blank" rel="noopener noreferrer">View GitHub profile ↗</a></div>
-        <div class="github-stats"><div class="github-stat"><strong id="github-repos">—</strong><span>Public repositories</span></div><div class="github-stat"><strong id="github-followers">—</strong><span>Followers</span></div><div class="github-stat"><strong id="github-following">—</strong><span>Following</span></div></div>
-        <div class="github-repo-heading"><h3>Recent public repositories</h3><span>Fetched from GitHub</span></div>
-        <div class="github-repos" id="github-repos-list"><div class="github-empty">Fetching public repositories…</div></div>
+
+    <!-- 04 / OPEN SOURCE & GITHUB -->
+    <section class="section container github-section" id="github" data-buffer="~/github.sh">
+      <div class="section-kicker">04 / OPEN SOURCE &amp; ACTIVITY — gh api /users/ShreyashJathar</div>
+      <div class="section-heading">
+        <h2>Code, commits<br><span class="muted">&amp; curiosity.</span></h2>
+        <p>A live snapshot of my public GitHub profile and repositories.</p>
       </div>
-    </section>
-
-
-    <section class="section journey-section" id="journey">
-      <div class="container">
-        <div class="section-kicker">05 / MY JOURNEY</div>
-        <div class="section-heading"><h2>Every step is<br><span class="muted">part of the process.</span></h2></div>
-        <div class="timeline">
-          <div class="timeline-item reveal"><div class="timeline-year">EDUCATION</div><div><h3>B.Sc. Computer Science</h3><p>Currently pursuing S.Y. B.Sc. Computer Science at Late K. G. Kataria College, affiliated with Savitribai Phule Pune University.</p></div><span class="timeline-dot"></span></div>
-          <div class="timeline-item reveal"><div class="timeline-year">ONGOING</div><div><h3>Growing as a Developer</h3><p>Strengthening programming fundamentals and exploring full-stack development through hands-on practice.</p></div><span class="timeline-dot"></span></div>
+      <div class="github-panel nvim-window reveal">
+        <div class="window-bar">
+          <div class="window-dots-group" aria-hidden="true">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+          </div>
+          <span class="window-title">gh repo list ShreyashJathar --limit 4</span>
+          <span class="window-badge">live api</span>
+        </div>
+        <div class="github-inner">
+          <div class="github-profile-head">
+            <div class="github-avatar" id="github-avatar">SJ</div>
+            <div class="github-profile-copy">
+              <h3>Shreyash Jathar</h3>
+              <p id="github-bio">Loading GitHub profile…</p>
+              <a href="https://github.com/ShreyashJathar" target="_blank" rel="noopener noreferrer">@ShreyashJathar ↗</a>
+            </div>
+            <a class="project-action primary-action github-follow" href="https://github.com/ShreyashJathar" target="_blank" rel="noopener noreferrer">gh profile ↗</a>
+          </div>
+          <div class="github-stats">
+            <div class="github-stat"><strong id="github-repos">—</strong><span>Public repositories</span></div>
+            <div class="github-stat"><strong id="github-followers">—</strong><span>Followers</span></div>
+            <div class="github-stat"><strong id="github-following">—</strong><span>Following</span></div>
+          </div>
+          <div class="github-repo-heading">
+            <h3>Recent public repositories</h3>
+            <span>$ curl api.github.com/users/ShreyashJathar/repos</span>
+          </div>
+          <div class="github-repos" id="github-repos-list">
+            <div class="github-empty">Fetching public repositories…</div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section container contact-section" id="contact">
-      <div class="section-kicker">06 / CONTACT</div>
+    <!-- 05 / MY JOURNEY -->
+    <section class="section journey-section" id="journey" data-buffer="~/journey.log">
+      <div class="container">
+        <div class="section-kicker">05 / MY JOURNEY — git log --graph --oneline</div>
+        <div class="section-heading">
+          <h2>Every commit is<br><span class="muted">part of the process.</span></h2>
+        </div>
+        <div class="timeline">
+          <div class="timeline-item reveal">
+            <div class="timeline-year"><span class="git-hash">* a1b2c3</span> EDUCATION</div>
+            <div>
+              <h3>B.Sc. Computer Science</h3>
+              <p>Currently pursuing S.Y. B.Sc. Computer Science at Late K. G. Kataria College, affiliated with Savitribai Phule Pune University.</p>
+            </div>
+            <span class="timeline-dot"></span>
+          </div>
+          <div class="timeline-item reveal">
+            <div class="timeline-year"><span class="git-hash">* HEAD</span> ONGOING</div>
+            <div>
+              <h3>Growing as a Developer</h3>
+              <p>Strengthening programming fundamentals and exploring full-stack development through hands-on practice.</p>
+            </div>
+            <span class="timeline-dot"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 / CONTACT -->
+    <section class="section container contact-section" id="contact" data-buffer="~/contact.sh">
+      <div class="section-kicker">06 / CONTACT — ./connect.sh</div>
       <div class="section-head reveal">
         <div>
           <div class="eyebrow">HAVE AN IDEA OR OPPORTUNITY?</div>
@@ -207,60 +447,145 @@
         </div>
       </div>
 
-      <div class="contact-panel reveal">
-        <div class="contact-links">
-          <a href="mailto:shreyashjathar1@gmail.com">
-            <svg class="contact-app-icon email-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4.5 7 7.5 5.5 7.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            <span class="contact-label">Email me</span>
-            <span class="contact-arrow">↗</span>
-          </a>
-          <a href="https://wa.me/919822053589" target="_blank" rel="noopener noreferrer" aria-label="Message Shreyash Jathar on WhatsApp">
-            <svg class="contact-app-icon whatsapp-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="whatsapp-outline" d="M20.1 3.9A10.5 10.5 0 0 0 3.5 16.5L2 22l5.6-1.5A10.5 10.5 0 0 0 20.1 3.9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path class="whatsapp-phone" d="M8.3 7.6c-.4.3-.8 1-.8 1.5 0 .5.2 1 .4 1.5.8 1.7 2.3 3.4 4 4.3.6.3 1.2.6 1.8.7.7.1 1.3-.2 1.7-.7l.6-.8c.2-.3.1-.5-.2-.7l-1.7-.8c-.3-.2-.5-.1-.7.2l-.5.6c-.2.2-.4.2-.7.1-.9-.4-1.8-1.1-2.5-1.9-.3-.3-.6-.7-.7-1-.1-.3 0-.5.2-.7l.4-.5c.2-.2.2-.5.1-.7l-.7-1.6c-.2-.4-.5-.4-.9-.2Z" fill="currentColor"/></svg>
-            <span class="contact-label">WhatsApp</span>
-            <span class="contact-arrow">↗</span>
-          </a>
-          <a href="https://github.com/ShreyashJathar" target="_blank" rel="noopener noreferrer" aria-label="Visit Shreyash Jathar on GitHub">
-            <svg class="contact-app-icon github-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.6 1 1.6 1 1 1.7 2.6 1.2 3.3.9.1-.7.4-1.2.7-1.4-2.2-.3-4.6-1.1-4.6-4.8 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5.1 0c2-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.7-2.4 4.5-4.6 4.8.4.3.7 1 .7 1.9v2.9c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z"/></svg>
-            <span class="contact-label">GitHub Profile</span>
-            <span class="contact-arrow">↗</span>
-          </a>
-          <a href="https://www.linkedin.com/in/shreyash-jathar-0607652bb/" target="_blank" rel="noopener noreferrer">
-            <svg class="contact-app-icon linkedin-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4 3.5A2 2 0 1 0 4 7.5a2 2 0 0 0 0-4ZM2.5 9h3v12h-3zM8 9h3v1.7A3.5 3.5 0 0 1 14.2 9c3 0 4.3 1.9 4.3 5.1V21h-3v-6.1c0-1.5-.5-2.5-1.8-2.5-1.3 0-1.8 1-1.8 2.5V21H8z"/></svg>
-            <span class="contact-label">LinkedIn</span>
-            <span class="contact-arrow">↗</span>
-          </a>
-          <a href="https://www.instagram.com/shreyashjathar96" target="_blank" rel="noopener noreferrer">
-            <svg class="contact-app-icon instagram-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="insta-dot" cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
-            <span class="contact-label">Instagram @shreyashjathar96</span>
-            <span class="contact-arrow">↗</span>
-          </a>
+      <div class="contact-panel nvim-window reveal">
+        <div class="window-bar contact-window-bar">
+          <div class="window-dots-group" aria-hidden="true">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+          </div>
+          <span class="window-title">~/portfolio/contact.sh — bash</span>
+          <button class="copy-email-btn" id="copy-email-btn" type="button" title="Copy email address">[copy email]</button>
         </div>
+        <div class="contact-panel-grid">
+          <div class="contact-links">
+            <a href="mailto:shreyashjathar1@gmail.com">
+              <svg class="contact-app-icon email-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m4.5 7 7.5 5.5 7.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="contact-label">Email me</span>
+              <span class="contact-arrow">↗</span>
+            </a>
+            <a href="https://wa.me/919822053589" target="_blank" rel="noopener noreferrer" aria-label="Message Shreyash Jathar on WhatsApp">
+              <svg class="contact-app-icon whatsapp-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="whatsapp-outline" d="M20.1 3.9A10.5 10.5 0 0 0 3.5 16.5L2 22l5.6-1.5A10.5 10.5 0 0 0 20.1 3.9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path class="whatsapp-phone" d="M8.3 7.6c-.4.3-.8 1-.8 1.5 0 .5.2 1 .4 1.5.8 1.7 2.3 3.4 4 4.3.6.3 1.2.6 1.8.7.7.1 1.3-.2 1.7-.7l.6-.8c.2-.3.1-.5-.2-.7l-1.7-.8c-.3-.2-.5-.1-.7.2l-.5.6c-.2.2-.4.2-.7.1-.9-.4-1.8-1.1-2.5-1.9-.3-.3-.6-.7-.7-1-.1-.3 0-.5.2-.7l.4-.5c.2-.2.2-.5.1-.7l-.7-1.6c-.2-.4-.5-.4-.9-.2Z" fill="currentColor"/></svg>
+              <span class="contact-label">WhatsApp</span>
+              <span class="contact-arrow">↗</span>
+            </a>
+            <a href="https://github.com/ShreyashJathar" target="_blank" rel="noopener noreferrer" aria-label="Visit Shreyash Jathar on GitHub">
+              <svg class="contact-app-icon github-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.1-1.1-1.4-1.1-1.4-.9-.6.1-.6.1-.6 1 .1 1.6 1 1.6 1 1 1.7 2.6 1.2 3.3.9.1-.7.4-1.2.7-1.4-2.2-.3-4.6-1.1-4.6-4.8 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5.1 0c2-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.7-2.4 4.5-4.6 4.8.4.3.7 1 .7 1.9v2.9c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z"/></svg>
+              <span class="contact-label">GitHub Profile</span>
+              <span class="contact-arrow">↗</span>
+            </a>
+            <a href="https://www.linkedin.com/in/shreyash-jathar-0607652bb/" target="_blank" rel="noopener noreferrer">
+              <svg class="contact-app-icon linkedin-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4 3.5A2 2 0 1 0 4 7.5a2 2 0 0 0 0-4ZM2.5 9h3v12h-3zM8 9h3v1.7A3.5 3.5 0 0 1 14.2 9c3 0 4.3 1.9 4.3 5.1V21h-3v-6.1c0-1.5-.5-2.5-1.8-2.5-1.3 0-1.8 1-1.8 2.5V21H8z"/></svg>
+              <span class="contact-label">LinkedIn</span>
+              <span class="contact-arrow">↗</span>
+            </a>
+            <a href="https://www.instagram.com/shreyashjathar96" target="_blank" rel="noopener noreferrer">
+              <svg class="contact-app-icon instagram-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle class="insta-dot" cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+              <span class="contact-label">Instagram @shreyashjathar96</span>
+              <span class="contact-arrow">↗</span>
+            </a>
+          </div>
 
-        <form class="contact-form" id="contact-form">
-          <div class="form-group">
-            <label for="contact-name">Your name</label>
-            <input id="contact-name" name="name" type="text" placeholder="Name" autocomplete="name" required />
-          </div>
-          <div class="form-group">
-            <label for="contact-email">Email address</label>
-            <input id="contact-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required />
-          </div>
-          <div class="form-group">
-            <label for="contact-subject">Subject</label>
-            <input id="contact-subject" name="subject" type="text" placeholder="What would you like to discuss?" required />
-          </div>
-          <div class="form-group">
-            <label for="contact-message">Message</label>
-            <textarea id="contact-message" name="message" rows="5" placeholder="Write your message..." required></textarea>
-          </div>
-          <button class="button primary contact-submit" type="submit">Prepare email <span>↗</span></button>
-          <p class="form-note" id="contact-form-note">Your email app will open with your message prepared. Nothing is sent from this website.</p>
-        </form>
+          <form class="contact-form" id="contact-form">
+            <div class="form-group">
+              <label for="contact-name">const name =</label>
+              <input id="contact-name" name="name" type="text" placeholder="Your name" autocomplete="name" required />
+            </div>
+            <div class="form-group">
+              <label for="contact-email">const email =</label>
+              <input id="contact-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+            </div>
+            <div class="form-group">
+              <label for="contact-subject">const subject =</label>
+              <input id="contact-subject" name="subject" type="text" placeholder="What would you like to discuss?" required />
+            </div>
+            <div class="form-group">
+              <label for="contact-message">const message =</label>
+              <textarea id="contact-message" name="message" rows="5" placeholder="Write your message..." required></textarea>
+            </div>
+            <button class="button primary contact-submit" type="submit">./send-email.sh <span>↗</span></button>
+            <p class="form-note" id="contact-form-note">Your email app will open with your message prepared. Nothing is sent from this website.</p>
+          </form>
+        </div>
       </div>
     </section>
   </main>
+  </div>
 
-  <footer class="footer container"><a class="brand" href="#home">Shreyash Jathar</a><span>📍 Daund, Pune, Maharashtra, India</span><span>Designed & built by Shreyash Jathar. <a href="https://www.instagram.com/shreyashjathar96" target="_blank" rel="noopener noreferrer">Instagram ↗</a></span><span>© <span id="year"></span> Shreyash Jathar</span></footer>
+  <!-- Spatial / Infinite Canvas Navigation HUD (shown when spatial mode is active) -->
+  <div class="spatial-hud" id="spatial-hud" hidden aria-hidden="true">
+    <div class="spatial-hud-top">
+      <div class="spatial-hud-badge">
+        <span class="status-dot"></span>
+        <span>INFINITE CANVAS · DRAG TO PAN · SCROLL TO ZOOM</span>
+      </div>
+      <div class="spatial-hud-controls">
+        <button type="button" id="spatial-zoom-out" title="Zoom out (-)">-</button>
+        <span id="spatial-zoom-label">62%</span>
+        <button type="button" id="spatial-zoom-in" title="Zoom in (+)">+</button>
+        <button type="button" id="spatial-fit-btn" title="Fit entire workspace">fit_all</button>
+        <button type="button" class="spatial-exit-btn" id="spatial-exit-btn" title="Return to normal scroll view">[exit Esc]</button>
+      </div>
+    </div>
+    <div class="spatial-minimap-wrap">
+      <div class="spatial-minimap-title">radar :: workspace</div>
+      <canvas id="spatial-minimap" width="190" height="128"></canvas>
+    </div>
+  </div>
+
+  <footer class="footer container">
+    <a class="brand" href="#home">Shreyash Jathar</a>
+    <span>📍 Daund, Pune, Maharashtra, India</span>
+    <span>Designed &amp; built by Shreyash Jathar. <a href="https://www.instagram.com/shreyashjathar96" target="_blank" rel="noopener noreferrer">Instagram ↗</a></span>
+    <span>© <span id="year"></span> Shreyash Jathar</span>
+  </footer>
+
+  <!-- Neovim Lualine Bottom Status Bar -->
+  <div class="nvim-statusline" role="status" aria-label="Editor status line">
+    <div class="status-left">
+      <span class="vim-mode" id="vim-mode">NORMAL</span>
+      <span class="vim-branch">⎇ main</span>
+      <span class="vim-file" id="vim-file">~/init.lua</span>
+    </div>
+    <div class="status-right">
+      <button class="status-btn" id="status-canvas-btn" type="button" title="Toggle Spatial / Infinite Canvas Mode">[::] canvas</button>
+      <button class="status-btn" id="theme-cycle-btn" type="button" title="Cycle Neovim colorscheme">🎨 <span id="theme-name">tokyonight</span></button>
+      <button class="status-btn" id="status-cmd-btn" type="button" title="Open interactive terminal (: or Ctrl+K)">:terminal</button>
+      <span class="vim-pos" id="vim-pos">Top</span>
+      <span class="vim-enc">utf-8 · lua</span>
+    </div>
+  </div>
+
+  <!-- Interactive Neovim Floating Terminal / Command Modal -->
+  <div class="nvim-modal-backdrop" id="nvim-modal" hidden aria-hidden="true">
+    <div class="nvim-modal" role="dialog" aria-modal="true" aria-labelledby="nvim-modal-title">
+      <div class="window-bar">
+        <div class="window-dots-group" aria-hidden="true">
+          <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+        </div>
+        <span class="window-title" id="nvim-modal-title">toggleterm — shreyash@portfolio:~</span>
+        <button class="modal-close" id="nvim-modal-close" type="button" aria-label="Close terminal">[esc]</button>
+      </div>
+      <div class="term-quick-bar">
+        <span>Quick commands:</span>
+        <button type="button" data-cmd="help">help</button>
+        <button type="button" data-cmd="whoami">whoami</button>
+        <button type="button" data-cmd="skills">skills</button>
+        <button type="button" data-cmd="projects">projects</button>
+        <button type="button" data-cmd="github">github</button>
+        <button type="button" data-cmd="contact">contact</button>
+        <button type="button" data-cmd="theme">theme</button>
+        <button type="button" data-cmd="dither">dither</button>
+        <button type="button" data-cmd="morph">morph</button>
+        <button type="button" data-cmd="canvas">canvas</button>
+        <button type="button" data-cmd="clear">clear</button>
+      </div>
+      <div class="term-output" id="term-output" aria-live="polite"></div>
+      <form class="term-input-row" id="term-form" autocomplete="off">
+        <label for="term-input" class="term-prompt">shreyash@portfolio:~$ </label>
+        <input id="term-input" type="text" placeholder="Type 'help', 'projects', 'theme', or 'open about'..." spellcheck="false" />
+      </form>
+    </div>
+  </div>
+
   <script src="script.js"></script>
 </body>
 </html>

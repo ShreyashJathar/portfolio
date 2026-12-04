@@ -240,15 +240,16 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 10px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--text-strong);
   white-space: nowrap;
 }
@@ -281,9 +282,9 @@ kbd {
 .buffer-tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
-  font-size: 12px;
+  gap: 5px;
+  padding: 6px 8px;
+  font-size: 11.5px;
   color: var(--muted);
   border: 1px solid transparent;
   border-radius: 6px;
@@ -2089,8 +2090,8 @@ body.spatial-mode .spatial-toggle {
 }
 
 #ascii-morph-canvas {
-  width: 210px;
-  height: 175px;
+  width: 220px;
+  height: 190px;
   display: block;
   border-radius: 8px;
   background: rgba(9, 11, 16, 0.55);

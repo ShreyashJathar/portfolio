@@ -382,8 +382,11 @@
           <div class="window-dots-group" aria-hidden="true">
             <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
           </div>
-          <span class="window-title">gh repo list ShreyashJathar --limit 4</span>
-          <span class="window-badge">live api</span>
+          <span class="window-title">gh status --user ShreyashJathar --live</span>
+          <div class="window-bar-actions">
+            <span class="window-badge live-badge" id="github-live-badge"><i class="live-pulse-dot"></i> live</span>
+            <button class="github-refresh-btn" id="github-refresh-btn" type="button" title="Refresh live GitHub activity">[↻ sync]</button>
+          </div>
         </div>
         <div class="github-inner">
           <div class="github-profile-head">
@@ -407,6 +410,31 @@
             </div>
             <div class="github-langs-bar" id="github-langs-bar" aria-label="GitHub language breakdown"></div>
             <div class="github-langs-legend" id="github-langs-legend"></div>
+          </div>
+
+          <div class="github-heatmap-box">
+            <div class="github-langs-head">
+              <span>Contribution activity (24w)</span>
+              <span id="github-contrib-total">Syncing…</span>
+            </div>
+            <div class="github-heatmap-scroll">
+              <div class="github-heatmap" id="github-heatmap" aria-label="GitHub contribution heatmap"></div>
+            </div>
+            <div class="github-heatmap-legend">
+              <span>Less</span>
+              <i class="lvl-0"></i><i class="lvl-1"></i><i class="lvl-2"></i><i class="lvl-3"></i><i class="lvl-4"></i>
+              <span>More</span>
+            </div>
+          </div>
+
+          <div class="github-activity-box">
+            <div class="github-repo-heading">
+              <h3>Live GitHub activity feed</h3>
+              <span id="github-last-active">Connecting to events API…</span>
+            </div>
+            <div class="github-activity-list" id="github-activity-list">
+              <div class="github-empty">Listening for recent commits &amp; events…</div>
+            </div>
           </div>
           <div class="github-repo-heading">
             <h3>Recent public repositories</h3>

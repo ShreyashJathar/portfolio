@@ -1638,6 +1638,174 @@ body.spatial-mode .spatial-toggle {
   font-size: 10.5px;
 }
 
+.window-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+}
+
+.live-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulseLive 1.8s ease-in-out infinite;
+}
+
+@keyframes pulseLive {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+.github-refresh-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  font-size: 10.5px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.github-refresh-btn:hover {
+  border-color: var(--accent-2);
+  color: var(--text-strong);
+}
+
+.github-heatmap-box,
+.github-activity-box {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: var(--bg-alt);
+  margin-bottom: 22px;
+}
+
+.github-heatmap-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.github-heatmap {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 11px);
+  grid-auto-columns: 11px;
+  gap: 3px;
+  width: max-content;
+}
+
+.github-heatmap .cell,
+.github-heatmap-legend i {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.lvl-0 { background: var(--surface); }
+.lvl-1 { background: rgba(115, 218, 202, 0.28); }
+.lvl-2 { background: rgba(115, 218, 202, 0.52); }
+.lvl-3 { background: rgba(158, 206, 106, 0.78); }
+.lvl-4 { background: var(--green); box-shadow: 0 0 6px rgba(158, 206, 106, 0.45); }
+
+.github-heatmap-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.github-activity-box .github-repo-heading {
+  margin: 0 0 12px;
+}
+
+.github-activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.github-event-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.github-event-item:hover {
+  border-color: var(--accent);
+  transform: translateX(3px);
+}
+
+.event-badge {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(122, 162, 247, 0.14);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.event-badge.push { background: rgba(158, 206, 106, 0.14); color: var(--green); }
+.event-badge.create { background: rgba(187, 154, 247, 0.14); color: var(--purple); }
+.event-badge.watch { background: rgba(224, 175, 104, 0.14); color: var(--yellow); }
+
+.event-desc {
+  color: var(--text);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-desc a {
+  color: var(--accent-2);
+  font-weight: 600;
+}
+
+.event-desc small {
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+.event-time {
+  color: var(--muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .github-event-item {
+    grid-template-columns: auto 1fr;
+  }
+  .event-time {
+    grid-column: 1 / -1;
+  }
+}
+
 .github-repo-heading {
   display: flex;
   align-items: center;

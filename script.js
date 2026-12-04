@@ -593,10 +593,91 @@ const LANG_COLORS = {
   Java: "#f7768e"
 };
 
-(async function loadGitHubProfile() {
+const escapeHtml = (str = "") =>
+  String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const formatTimeAgo = (iso) => {
+  if (!iso) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return "just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  if (diffSec < 2592000) return `${Math.floor(diffSec / 86400)}d ago`;
+  return `${Math.floor(diffSec / 2592000)}mo ago`;
+};
+
+const describeGitHubEvent = (ev) => {
+  const repoFull = ev.repo?.name || "ShreyashJathar";
+  const repoShort = repoFull.replace(/^ShreyashJathar\//i, "");
+  const repoUrl = `https://github.com/${repoFull}`;
+
+  if (ev.type === "PushEvent") {
+    const commits = ev.payload?.commits || [];
+    const count = ev.payload?.size || commits.length || 1;
+    const latestMsg = commits.length ? commits[commits.length - 1].message.split("\n")[0] : "";
+    return {
+      badge: "PUSH",
+      cls: "push",
+      html: `pushed ${count} commit${count > 1 ? "s" : ""} to <a href="${repoUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(repoShort)}</a>` +
+        (latestMsg ? `<small>"${escapeHtml(latestMsg)}"</small>` : ""),
+      summary: `pushed ${count} commit(s) to ${repoShort}`
+    };
+  }
+  if (ev.type === "CreateEvent") {
+    const refType = ev.payload?.ref_type || "repository";
+    return {
+      badge: "CREATE",
+      cls: "create",
+      html: `created ${escapeHtml(refType)} in <a href="${repoUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(repoShort)}</a>`,
+      summary: `created ${refType} in ${repoShort}`
+    };
+  }
+  if (ev.type === "WatchEvent") {
+    return {
+      badge: "STAR",
+      cls: "watch",
+      html: `starred <a href="${repoUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(repoFull)}</a>`,
+      summary: `starred ${repoFull}`
+    };
+  }
+  if (ev.type === "ForkEvent") {
+    return {
+      badge: "FORK",
+      cls: "create",
+      html: `forked <a href="${repoUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(repoFull)}</a>`,
+      summary: `forked ${repoFull}`
+    };
+  }
+  if (ev.type === "IssuesEvent" || ev.type === "PullRequestEvent") {
+    const action = ev.payload?.action || "updated";
+    const kind = ev.type === "IssuesEvent" ? "issue" : "PR";
+    return {
+      badge: kind.toUpperCase(),
+      cls: "push",
+      html: `${escapeHtml(action)} ${kind} in <a href="${repoUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(repoShort)}</a>`,
+      summary: `${action} ${kind} in ${repoShort}`
+    };
+  }
+  return {
+    badge: "EVENT",
+    cls: "",
+    html: `activity on <a href="${repoUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(repoShort)}</a>`,
+    summary: `activity on ${repoShort}`
+  };
+};
+
+const loadGitHubProfile = async () => {
   const username = "ShreyashJathar";
   const profileUrl = `https://api.github.com/users/${username}`;
-  const reposUrl = `https://api.github.com/users/${username}/repos?sort=updated&per_page=30`;
+  const reposUrl = `https://api.github.com/users/${username}/repos?sort=pushed&per_page=30`;
+  const eventsUrl = `https://api.github.com/users/${username}/events/public?per_page=15`;
+  const contribUrl = `https://github-contributions-api.jogruber.de/v4/${username}?y=last`;
+
   const setText = (id, value) => {
     const el = document.getElementById(id);
     if (el) el.textContent = value;
@@ -604,15 +685,28 @@ const LANG_COLORS = {
   const repoHost = document.getElementById("github-repos-list");
   const langBar = document.getElementById("github-langs-bar");
   const langLegend = document.getElementById("github-langs-legend");
+  const activityHost = document.getElementById("github-activity-list");
+  const heatmapHost = document.getElementById("github-heatmap");
+  const refreshBtn = document.getElementById("github-refresh-btn");
+
+  if (refreshBtn) refreshBtn.textContent = "[↻ syncing…]";
 
   try {
-    const [profileResponse, reposResponse] = await Promise.all([fetch(profileUrl), fetch(reposUrl)]);
-    if (!profileResponse.ok || !reposResponse.ok) throw new Error("GitHub API unavailable");
-    const profile = await profileResponse.json();
-    const repos = await reposResponse.json();
+    const [profileRes, reposRes, eventsRes, contribRes] = await Promise.all([
+      fetch(profileUrl),
+      fetch(reposUrl),
+      fetch(eventsUrl).catch(() => null),
+      fetch(contribUrl).catch(() => null)
+    ]);
+    if (!profileRes.ok || !reposRes.ok) throw new Error("GitHub API unavailable");
+
+    const profile = await profileRes.json();
+    const repos = await reposRes.json();
+    const events = eventsRes && eventsRes.ok ? await eventsRes.json() : [];
+    const contribData = contribRes && contribRes.ok ? await contribRes.json().catch(() => null) : null;
     const ownRepos = repos.filter((r) => !r.fork);
 
-    // Compute language breakdown weighted by repo size (fallback to 1)
+    // Compute language breakdown weighted by repo size
     const langWeights = {};
     ownRepos.forEach((r) => {
       if (!r.language) return;
@@ -628,7 +722,8 @@ const LANG_COLORS = {
         color: LANG_COLORS[name] || "#73daca"
       }));
 
-    cachedGitHub = { profile, repos, topLangs };
+    const latestEvent = Array.isArray(events) && events.length ? events[0] : null;
+    cachedGitHub = { profile, repos, topLangs, events, latestEvent };
 
     setText("github-bio", profile.bio || "Computer Science student building and learning through projects.");
     setText("github-repos", profile.public_repos ?? "—");
@@ -639,13 +734,79 @@ const LANG_COLORS = {
       if (topLangs.length) {
         setText("github-langs-summary", `${ownRepos.length} repos analyzed`);
         langBar.innerHTML = topLangs
-          .map((l) => `<span class="github-lang-seg" style="width:${l.pct}%;background:${l.color}" title="${l.name}: ${l.pct}%"></span>`)
+          .map((l) => `<span class="github-lang-seg" style="width:${l.pct}%;background:${l.color}" title="${escapeHtml(l.name)}: ${l.pct}%"></span>`)
           .join("");
         langLegend.innerHTML = topLangs
-          .map((l) => `<span class="github-lang-item"><i style="background:${l.color}"></i>${l.name} <small>${l.pct}%</small></span>`)
+          .map((l) => `<span class="github-lang-item"><i style="background:${l.color}"></i>${escapeHtml(l.name)} <small>${l.pct}%</small></span>`)
           .join("");
       } else {
         setText("github-langs-summary", "Code");
+      }
+    }
+
+    // Render 24-week contribution heatmap (168 days)
+    if (heatmapHost) {
+      const daysCount = 168;
+      const dayMap = new Map();
+      let totalContrib = 0;
+
+      if (contribData && Array.isArray(contribData.contributions)) {
+        contribData.contributions.slice(-daysCount).forEach((d) => {
+          dayMap.set(d.date, d.count || 0);
+          totalContrib += d.count || 0;
+        });
+      } else {
+        // Fallback: aggregate from official GitHub public events + repo push dates
+        (Array.isArray(events) ? events : []).forEach((ev) => {
+          const day = (ev.created_at || "").slice(0, 10);
+          if (!day) return;
+          const weight = ev.type === "PushEvent" ? Math.max(1, ev.payload?.size || 1) : 1;
+          dayMap.set(day, (dayMap.get(day) || 0) + weight);
+        });
+        repos.forEach((r) => {
+          const day = (r.pushed_at || "").slice(0, 10);
+          if (day) dayMap.set(day, (dayMap.get(day) || 0) + 1);
+        });
+        totalContrib = Array.from(dayMap.values()).reduce((a, b) => a + b, 0);
+      }
+
+      const cells = [];
+      const today = new Date();
+      for (let i = daysCount - 1; i >= 0; i--) {
+        const dt = new Date(today);
+        dt.setDate(today.getDate() - i);
+        const key = dt.toISOString().slice(0, 10);
+        const count = dayMap.get(key) || 0;
+        const lvl = count === 0 ? 0 : count <= 1 ? 1 : count <= 3 ? 2 : count <= 6 ? 3 : 4;
+        cells.push(`<span class="cell lvl-${lvl}" title="${key}: ${count} contribution${count === 1 ? "" : "s"}"></span>`);
+      }
+      heatmapHost.innerHTML = cells.join("");
+      setText(
+        "github-contrib-total",
+        contribData?.total?.lastYear != null
+          ? `${contribData.total.lastYear} contributions in the last year`
+          : `${totalContrib} recent tracked activities`
+      );
+    }
+
+    // Render Live Activity Feed
+    if (activityHost) {
+      if (Array.isArray(events) && events.length) {
+        const lastAgo = formatTimeAgo(events[0].created_at);
+        setText("github-last-active", `Active ${lastAgo}`);
+        activityHost.innerHTML = events
+          .slice(0, 6)
+          .map((ev) => {
+            const info = describeGitHubEvent(ev);
+            return `<div class="github-event-item"><span class="event-badge ${info.cls}">${info.badge}</span><div class="event-desc">${info.html}</div><span class="event-time">${formatTimeAgo(ev.created_at)}</span></div>`;
+          })
+          .join("");
+      } else {
+        const latestRepo = ownRepos[0];
+        setText("github-last-active", latestRepo ? `Last push ${formatTimeAgo(latestRepo.pushed_at)}` : "Synced");
+        activityHost.innerHTML = latestRepo
+          ? `<div class="github-event-item"><span class="event-badge push">PUSH</span><div class="event-desc">latest activity in <a href="${latestRepo.html_url}" target="_blank" rel="noopener noreferrer">${escapeHtml(latestRepo.name)}</a></div><span class="event-time">${formatTimeAgo(latestRepo.pushed_at)}</span></div>`
+          : `<div class="github-empty">No recent public events found.</div>`;
       }
     }
 
@@ -664,7 +825,7 @@ const LANG_COLORS = {
       repoHost.innerHTML = topRepos.length
         ? topRepos
             .map(
-              (repo) => `<article class="github-repo"><h4><a href="${repo.html_url}" target="_blank" rel="noopener noreferrer">${repo.name}</a></h4><p>${repo.description || "Public project repository."}</p><div class="github-repo-meta"><span class="github-language"><i class="github-language-dot" style="background:${LANG_COLORS[repo.language] || "#73daca"}"></i>${repo.language || "Code"}</span><span>★ ${repo.stargazers_count}</span><span>⑂ ${repo.forks_count}</span></div></article>`
+              (repo) => `<article class="github-repo"><h4><a href="${repo.html_url}" target="_blank" rel="noopener noreferrer">${escapeHtml(repo.name)}</a></h4><p>${escapeHtml(repo.description || "Public project repository.")}</p><div class="github-repo-meta"><span class="github-language"><i class="github-language-dot" style="background:${LANG_COLORS[repo.language] || "#73daca"}"></i>${escapeHtml(repo.language || "Code")}</span><span>★ ${repo.stargazers_count}</span><span>⑂ ${repo.forks_count}</span><span>↻ ${formatTimeAgo(repo.pushed_at)}</span></div></article>`
             )
             .join("")
         : `<div class="github-empty">No public repositories found yet. <a href="https://github.com/${username}">Visit GitHub</a></div>`;
@@ -672,11 +833,30 @@ const LANG_COLORS = {
   } catch (error) {
     setText("github-bio", "Explore my public projects and code on GitHub.");
     setText("github-langs-summary", "Unavailable offline");
+    setText("github-contrib-total", "Unavailable offline");
+    setText("github-last-active", "Offline");
     if (repoHost) {
       repoHost.innerHTML = `<div class="github-empty">Live GitHub data couldn't load right now. <a href="https://github.com/${username}" target="_blank" rel="noopener noreferrer">Open GitHub profile ↗</a></div>`;
     }
+    if (activityHost) {
+      activityHost.innerHTML = `<div class="github-empty">Live activity feed unavailable right now.</div>`;
+    }
+  } finally {
+    if (refreshBtn) refreshBtn.textContent = "[↻ sync]";
   }
-})();
+};
+
+loadGitHubProfile();
+const githubRefreshBtn = document.getElementById("github-refresh-btn");
+if (githubRefreshBtn) {
+  githubRefreshBtn.addEventListener("click", () => {
+    playTermSound("key");
+    loadGitHubProfile();
+  });
+}
+setInterval(() => {
+  if (!document.hidden) loadGitHubProfile();
+}, 90000);
 
 // Interactive Neovim / Floating Terminal Modal
 const modal = document.getElementById("nvim-modal");
@@ -1022,11 +1202,15 @@ const executeCommand = (raw) => {
       if (cachedGitHub?.profile) {
         const p = cachedGitHub.profile;
         const langsStr = (cachedGitHub.topLangs || []).map((l) => `${l.name} (${l.pct}%)`).join(" · ");
+        const latestStr = cachedGitHub.latestEvent
+          ? `${describeGitHubEvent(cachedGitHub.latestEvent).summary} (${formatTimeAgo(cachedGitHub.latestEvent.created_at)})`
+          : "";
         printTerm(
           `<span class="t-key">GitHub:</span>    <a href="${p.html_url}" target="_blank" rel="noopener noreferrer">@${p.login}</a>\n` +
             `<span class="t-key">Repos:</span>     ${p.public_repos} public\n` +
             `<span class="t-key">Followers:</span> ${p.followers} · <span class="t-key">Following:</span> ${p.following}` +
-            (langsStr ? `\n<span class="t-key">Languages:</span> ${langsStr}` : "")
+            (langsStr ? `\n<span class="t-key">Languages:</span> ${langsStr}` : "") +
+            (latestStr ? `\n<span class="t-key">Latest:</span>    ${escapeHtml(latestStr)}` : "")
         );
       } else {
         printTerm(

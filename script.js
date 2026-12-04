@@ -24,6 +24,45 @@ if (yearEl) {
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = window.matchMedia("(pointer: fine)").matches;
 
+// Navbar Brand Terminal Scramble Decode Effect
+const navBrand = document.getElementById("nav-brand");
+const brandNameEl = document.getElementById("brand-name");
+if (navBrand && brandNameEl && !reduceMotion) {
+  const targetText = brandNameEl.dataset.text || brandNameEl.textContent.trim();
+  const brandChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#@%*+";
+  let brandAnimId = 0;
+
+  const scrambleBrand = () => {
+    cancelAnimationFrame(brandAnimId);
+    const start = performance.now();
+    const duration = 560;
+
+    const frame = (now) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const locked = Math.floor(progress * targetText.length);
+      let out = "";
+      for (let i = 0; i < targetText.length; i++) {
+        const ch = targetText[i];
+        if (ch === " " || i < locked) {
+          out += ch;
+        } else {
+          out += brandChars[(i * 7 + Math.floor(now / 30)) % brandChars.length];
+        }
+      }
+      brandNameEl.textContent = out;
+      if (progress < 1) {
+        brandAnimId = requestAnimationFrame(frame);
+      } else {
+        brandNameEl.textContent = targetText;
+      }
+    };
+    brandAnimId = requestAnimationFrame(frame);
+  };
+
+  scrambleBrand();
+  navBrand.addEventListener("pointerenter", scrambleBrand);
+}
+
 // Navbar Elevation on Scroll + Scroll Progress + Lualine Position
 const navWrap = document.querySelector(".nav-wrap");
 const progressBar = document.getElementById("scroll-progress");

@@ -244,27 +244,86 @@ kbd {
 }
 
 .brand {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
   font-size: 13.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--text-strong);
   white-space: nowrap;
+  transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.tmux-session {
-  background: var(--accent);
-  color: var(--bg);
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
+.brand:hover {
+  border-color: rgba(122, 162, 247, 0.35);
+  background: rgba(122, 162, 247, 0.08);
+  box-shadow: 0 0 20px rgba(122, 162, 247, 0.16);
+  transform: translateY(-1px);
+}
+
+.brand-caret {
+  color: var(--green);
+  font-size: 12px;
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+
+.brand:hover .brand-caret {
+  transform: translateX(2px);
+  color: var(--accent-2);
 }
 
 .brand-name {
-  letter-spacing: -0.02em;
+  letter-spacing: 0.06em;
+  background: linear-gradient(
+    90deg,
+    var(--text-strong) 0%,
+    var(--accent) 30%,
+    var(--accent-2) 55%,
+    var(--purple) 78%,
+    var(--text-strong) 100%
+  );
+  background-size: 240% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(122, 162, 247, 0.28));
+  animation: brandShimmer 6s linear infinite, brandGlitch 7s infinite;
+}
+
+.brand-cursor {
+  color: var(--accent-2);
+  font-weight: 700;
+  margin-left: -3px;
+  animation: blinkCursor 1s steps(2, start) infinite;
+}
+
+@keyframes brandShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 240% 50%; }
+}
+
+@keyframes brandGlitch {
+  0%, 92%, 100% {
+    transform: translate(0, 0);
+    filter: drop-shadow(0 0 10px rgba(122, 162, 247, 0.25));
+  }
+  93% {
+    transform: translate(-1px, 0);
+    filter: drop-shadow(2px 0 0 rgba(115, 218, 202, 0.65)) drop-shadow(-2px 0 0 rgba(247, 118, 142, 0.65));
+  }
+  95% {
+    transform: translate(1px, 0);
+    filter: drop-shadow(-2px 0 0 rgba(115, 218, 202, 0.65)) drop-shadow(2px 0 0 rgba(187, 154, 247, 0.65));
+  }
+  97% {
+    transform: translate(0, 0);
+    filter: drop-shadow(0 0 12px rgba(115, 218, 202, 0.35));
+  }
 }
 
 .nav-links {

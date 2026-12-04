@@ -576,6 +576,10 @@ const initWelcomeBanner = () => {
 
 const openTerminal = (initialCmd = "") => {
   if (!modal) return;
+  if (links && toggle) {
+    links.classList.remove("open");
+    toggle.setAttribute("aria-expanded", "false");
+  }
   modal.hidden = false;
   modal.setAttribute("aria-hidden", "false");
   setVimMode("COMMAND");
@@ -874,20 +878,34 @@ if (contactForm) {
   resize();
   window.addEventListener("resize", resize);
 
-  if (finePointer) {
-    window.addEventListener(
-      "pointermove",
-      (e) => {
-        pointer.x = e.clientX;
-        pointer.y = e.clientY;
+  window.addEventListener(
+    "pointermove",
+    (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+    },
+    { passive: true }
+  );
+  window.addEventListener(
+    "touchmove",
+    (e) => {
+      if (e.touches && e.touches[0]) {
+        pointer.x = e.touches[0].clientX;
+        pointer.y = e.touches[0].clientY;
         pointer.active = true;
-      },
-      { passive: true }
-    );
-    document.addEventListener("pointerleave", () => {
+      }
+    },
+    { passive: true }
+  );
+  window.addEventListener("touchend", () => {
+    setTimeout(() => {
       pointer.active = false;
-    });
-  }
+    }, 600);
+  });
+  document.addEventListener("pointerleave", () => {
+    pointer.active = false;
+  });
 
   const maxDist = 145;
   const pointerDist = 185;
@@ -1036,8 +1054,10 @@ if (contactForm) {
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     nodes.forEach((n) => {
-      n.ax = n.rx * w;
-      n.ay = n.ry * h;
+      const padX = w < 460 ? 38 : 24;
+      const padY = 26;
+      n.ax = Math.max(padX, Math.min(w - padX, n.rx * w));
+      n.ay = Math.max(padY, Math.min(h - padY - 12, n.ry * h));
       if (!dragged) {
         n.x = n.ax;
         n.y = n.ay;
@@ -1095,10 +1115,20 @@ if (contactForm) {
     const pos = getPointerPos(e);
     const hit = findNodeAt(pos.x, pos.y);
     if (hit) {
+      hovered = hit;
       dragged = hit;
       dragStartPos = pos;
       canvas.classList.add("dragging");
-      canvas.setPointerCapture(e.pointerId);
+      if (statusEl) {
+        const deg = getNeighbors(hit.id).size - 1;
+        statusEl.textContent = `${hit.label} · ${deg} links`;
+      }
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    } else {
+      hovered = null;
+      if (statusEl) statusEl.textContent = "hover / drag node";
     }
   });
 
@@ -1197,7 +1227,8 @@ if (contactForm) {
       ctx.fill();
 
       // Label
-      ctx.font = `${isCenter || n.group === "hub" ? "700" : "500"} 11px "JetBrains Mono", monospace`;
+      const fontSize = w < 460 ? 9.5 : 11;
+      ctx.font = `${isCenter || n.group === "hub" ? "700" : "500"} ${fontSize}px "JetBrains Mono", monospace`;
       ctx.textAlign = "center";
       ctx.fillStyle = isLit ? textCol : colors.accent;
       ctx.fillText(n.label, n.x, n.y + n.r + 14);
@@ -1440,6 +1471,7 @@ let toggleSpatialMode = null;
   const minimap = document.getElementById("spatial-minimap");
   const toggleBtns = [
     document.getElementById("spatial-toggle-btn"),
+    document.getElementById("spatial-toggle-mobile"),
     document.getElementById("status-canvas-btn")
   ];
   const exitBtn = document.getElementById("spatial-exit-btn");
@@ -1545,7 +1577,7 @@ let toggleSpatialMode = null;
     if (!el) return;
     const vw = viewport.clientWidth || window.innerWidth;
     const vh = viewport.clientHeight || window.innerHeight - 88;
-    const targetZoom = Math.min(0.82, Math.max(0.45, Math.min((vw * 0.86) / el.offsetWidth, (vh * 0.84) / el.offsetHeight)));
+    const targetZoom = Math.min(0.82, Math.max(0.28, Math.min((vw * 0.9) / el.offsetWidth, (vh * 0.84) / el.offsetHeight)));
     targetCam.zoom = targetZoom;
     targetCam.x = vw / 2 - (el.offsetLeft + el.offsetWidth / 2) * targetZoom;
     targetCam.y = vh / 2 - (el.offsetTop + el.offsetHeight / 2) * targetZoom;
@@ -1580,6 +1612,10 @@ let toggleSpatialMode = null;
     hud.setAttribute("aria-hidden", String(!isSpatialMode));
 
     if (isSpatialMode) {
+      if (links && toggle) {
+        links.classList.remove("open");
+        toggle.setAttribute("aria-expanded", "false");
+      }
       document.querySelectorAll(".reveal").forEach((el) => el.classList.add("visible"));
       setVimMode("SPATIAL");
       requestAnimationFrame(() => {
@@ -1624,10 +1660,47 @@ let toggleSpatialMode = null;
     targetCam.y = panStart.camY + (e.clientY - panStart.y);
   });
 
-  window.addEventListener("pointerup", () => {
+  const stopPan = () => {
     if (!isPanning) return;
     isPanning = false;
     viewport.classList.remove("panning");
+  };
+  window.addEventListener("pointerup", stopPan);
+  window.addEventListener("pointercancel", stopPan);
+
+  // Two-finger pinch-to-zoom for mobile touchscreens
+  let lastPinchDist = 0;
+  viewport.addEventListener(
+    "touchstart",
+    (e) => {
+      if (!isSpatialMode || e.touches.length !== 2) return;
+      isPanning = false;
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      lastPinchDist = Math.hypot(dx, dy);
+    },
+    { passive: true }
+  );
+  viewport.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!isSpatialMode || e.touches.length !== 2) return;
+      e.preventDefault();
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      if (lastPinchDist > 0) {
+        const rect = viewport.getBoundingClientRect();
+        const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - rect.left;
+        const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - rect.top;
+        zoomAt(dist / lastPinchDist, cx, cy);
+      }
+      lastPinchDist = dist;
+    },
+    { passive: false }
+  );
+  viewport.addEventListener("touchend", () => {
+    lastPinchDist = 0;
   });
 
   // Wheel zoom around cursor

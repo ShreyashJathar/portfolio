@@ -2156,6 +2156,7 @@ body.spatial-mode .spatial-toggle {
   background: rgba(9, 11, 16, 0.55);
   border: 1px solid var(--border);
   cursor: pointer;
+  touch-action: none;
 }
 
 .morph-pill {
@@ -2198,6 +2199,7 @@ body.spatial-mode .spatial-toggle {
   height: 100%;
   display: block;
   cursor: grab;
+  touch-action: none;
 }
 
 #knowledge-graph-canvas.dragging {
@@ -2230,6 +2232,7 @@ body.spatial-mode .spatial-viewport {
   overflow: hidden;
   z-index: 25;
   cursor: grab;
+  touch-action: none;
   background:
     radial-gradient(circle, rgba(122, 162, 247, 0.14) 1px, transparent 1px),
     var(--bg);
@@ -2393,19 +2396,37 @@ body.spatial-mode #contact  { left: 1320px; top: 1760px; width: 1020px; }
   border-radius: 4px;
   background: var(--bg);
   cursor: crosshair;
+  touch-action: none;
 }
 
 @media (max-width: 780px) {
+  .spatial-hud {
+    inset: 64px 10px 42px 10px;
+  }
+
   .spatial-hud-badge {
     display: none;
   }
 
+  .spatial-hud-controls {
+    width: 100%;
+    justify-content: space-between;
+    padding: 6px 10px;
+    gap: 5px;
+    font-size: 10.5px;
+  }
+
   .spatial-minimap-wrap {
-    display: none;
+    padding: 5px;
+  }
+
+  #spatial-minimap {
+    width: 120px;
+    height: 80px;
   }
 
   .graph-canvas-wrap {
-    height: 290px;
+    height: 300px;
   }
 }
 
@@ -2493,17 +2514,35 @@ body.spatial-mode #contact  { left: 1320px; top: 1760px; width: 1020px; }
   }
 }
 
+@media (max-width: 620px) {
+  #status-canvas-btn {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
   .container {
     width: min(100% - 28px, 1140px);
   }
 
-  .neofetch-body {
-    grid-template-columns: 1fr;
+  .brand {
+    padding: 4px 6px;
+    font-size: 12px;
+    letter-spacing: 0.03em;
   }
 
-  .ascii-logo {
-    font-size: 9.5px;
+  .hero h1 {
+    font-size: clamp(22px, 6.2vw, 32px);
+    overflow-wrap: break-word;
+  }
+
+  .neofetch-body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .neofetch-info {
+    width: 100%;
   }
 
   .skill-grid,
@@ -2537,6 +2576,42 @@ body.spatial-mode #contact  { left: 1320px; top: 1760px; width: 1020px; }
   .contact-submit {
     width: 100%;
     justify-content: center;
+  }
+
+  .form-group input,
+  .form-group textarea,
+  .term-input-row input {
+    font-size: 16px;
+  }
+
+  .term-quick-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .term-quick-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .term-quick-bar button,
+  .term-quick-bar span {
+    flex-shrink: 0;
+  }
+
+  .nvim-statusline {
+    font-size: 10px;
+  }
+
+  .vim-mode,
+  .vim-file,
+  .status-btn,
+  .vim-pos {
+    padding: 0 7px;
+  }
+
+  #theme-name {
+    display: none;
   }
 }
 

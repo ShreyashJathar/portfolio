@@ -187,7 +187,8 @@ kbd {
 }
 
 /* Global Interactive Node & Graph Connections Canvas */
-.node-graph-bg {
+.node-graph-bg,
+.matrix-rain-bg {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -195,6 +196,14 @@ kbd {
   pointer-events: none;
   z-index: 0;
   opacity: 0.85;
+}
+
+.matrix-rain-bg {
+  opacity: 0.34;
+}
+
+.matrix-rain-bg[hidden] {
+  display: none !important;
 }
 
 .spatial-viewport,
@@ -1566,6 +1575,69 @@ body.spatial-mode .spatial-toggle {
   color: var(--muted);
 }
 
+/* GitHub Language Breakdown Bar */
+.github-langs-box {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  background: var(--bg-alt);
+  margin-bottom: 22px;
+}
+
+.github-langs-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.github-langs-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  gap: 2px;
+}
+
+.github-lang-seg {
+  height: 100%;
+  transition: width 0.5s steps(8, end);
+}
+
+.github-langs-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.github-lang-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.github-lang-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.github-lang-item small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
 .github-repo-heading {
   display: flex;
   align-items: center;
@@ -1843,15 +1915,44 @@ body.spatial-mode .spatial-toggle {
   box-shadow: 0 0 0 3px rgba(122, 162, 247, 0.16);
 }
 
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .contact-submit {
   width: fit-content;
   margin-top: 4px;
 }
 
+.contact-submit[disabled] {
+  opacity: 0.7;
+  cursor: wait;
+}
+
 .form-note {
   margin: 0;
-  font-size: 12px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
   color: var(--muted);
+  line-height: 1.6;
+}
+
+.form-note.is-success {
+  color: var(--green);
+}
+
+.form-note.is-error {
+  color: var(--yellow);
+}
+
+.form-note a {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 /* --- Footer --- */
@@ -2033,6 +2134,88 @@ body.spatial-mode .spatial-toggle {
 .term-quick-bar button:hover {
   border-color: var(--accent-2);
   color: var(--text-strong);
+}
+
+.term-output[hidden],
+.snake-stage[hidden] {
+  display: none !important;
+}
+
+.snake-stage {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+}
+
+.snake-hud {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+.snake-hud strong {
+  color: var(--accent-2);
+}
+
+.snake-hud button {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--red);
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.snake-board {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-active);
+  background: var(--status-bg);
+  color: var(--green);
+  font-family: "JetBrains Mono", monospace;
+  font-size: clamp(11px, 2.5vw, 13.5px);
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  user-select: none;
+}
+
+.snake-dpad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.snake-dpad-mid {
+  display: flex;
+  gap: 8px;
+}
+
+.snake-dpad button {
+  width: 44px;
+  height: 36px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-strong);
+  font-size: 13px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.snake-dpad button:active {
+  background: var(--accent);
+  color: var(--bg);
 }
 
 .term-output {

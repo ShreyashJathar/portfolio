@@ -68,6 +68,7 @@
   <div class="scroll-progress" id="scroll-progress"></div>
   <div class="crt-scanlines" aria-hidden="true"></div>
   <canvas class="node-graph-bg" id="node-graph-bg" aria-hidden="true"></canvas>
+  <canvas class="matrix-rain-bg" id="matrix-rain-bg" aria-hidden="true" hidden></canvas>
 
   <!-- Neovim Bufferline / Tmux Top Bar -->
   <header class="nav-wrap">
@@ -399,6 +400,14 @@
             <div class="github-stat"><strong id="github-followers">—</strong><span>Followers</span></div>
             <div class="github-stat"><strong id="github-following">—</strong><span>Following</span></div>
           </div>
+          <div class="github-langs-box">
+            <div class="github-langs-head">
+              <span>Top languages (public repos)</span>
+              <span id="github-langs-summary">Analyzing…</span>
+            </div>
+            <div class="github-langs-bar" id="github-langs-bar" aria-label="GitHub language breakdown"></div>
+            <div class="github-langs-legend" id="github-langs-legend"></div>
+          </div>
           <div class="github-repo-heading">
             <h3>Recent public repositories</h3>
             <span>$ curl api.github.com/users/ShreyashJathar/repos</span>
@@ -506,8 +515,9 @@
               <label for="contact-message">const message =</label>
               <textarea id="contact-message" name="message" rows="5" placeholder="Write your message..." required></textarea>
             </div>
-            <button class="button primary contact-submit" type="submit">./send-email.sh <span>↗</span></button>
-            <p class="form-note" id="contact-form-note">Your email app will open with your message prepared. Nothing is sent from this website.</p>
+            <input type="text" name="_honey" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <button class="button primary contact-submit" id="contact-submit-btn" type="submit">./send-message.sh <span>↗</span></button>
+            <p class="form-note" id="contact-form-note">Sends directly to shreyashjathar1@gmail.com without leaving this page.</p>
           </form>
         </div>
       </div>
@@ -552,6 +562,7 @@
     </div>
     <div class="status-right">
       <button class="status-btn" id="status-canvas-btn" type="button" title="Toggle Spatial / Infinite Canvas Mode">[::] canvas</button>
+      <button class="status-btn" id="sound-toggle-btn" type="button" title="Toggle synthesized terminal audio (:sound)" aria-pressed="false">🔇</button>
       <button class="status-btn" id="theme-cycle-btn" type="button" title="Cycle Neovim colorscheme">🎨 <span id="theme-name">tokyonight</span></button>
       <button class="status-btn" id="status-cmd-btn" type="button" title="Open interactive terminal (: or Ctrl+K)">:terminal</button>
       <span class="vim-pos" id="vim-pos">Top</span>
@@ -581,7 +592,26 @@
         <button type="button" data-cmd="dither">dither</button>
         <button type="button" data-cmd="morph">morph</button>
         <button type="button" data-cmd="canvas">canvas</button>
+        <button type="button" data-cmd="snake">snake</button>
+        <button type="button" data-cmd="matrix">matrix</button>
+        <button type="button" data-cmd="sound">sound</button>
         <button type="button" data-cmd="clear">clear</button>
+      </div>
+      <div class="snake-stage" id="snake-stage" hidden>
+        <div class="snake-hud">
+          <span>🐍 <strong>SNAKE.SH</strong></span>
+          <span>score: <strong id="snake-score">0</strong> · best: <strong id="snake-best">0</strong></span>
+          <button type="button" id="snake-exit-btn">[quit q]</button>
+        </div>
+        <pre class="snake-board" id="snake-board" aria-label="Snake game board"></pre>
+        <div class="snake-dpad" aria-label="Snake touch controls">
+          <button type="button" data-dir="up" aria-label="Move up">▲</button>
+          <div class="snake-dpad-mid">
+            <button type="button" data-dir="left" aria-label="Move left">◀</button>
+            <button type="button" data-dir="down" aria-label="Move down">▼</button>
+            <button type="button" data-dir="right" aria-label="Move right">▶</button>
+          </div>
+        </div>
       </div>
       <div class="term-output" id="term-output" aria-live="polite"></div>
       <form class="term-input-row" id="term-form" autocomplete="off">

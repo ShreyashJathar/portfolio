@@ -492,28 +492,162 @@ if (copyEmailBtn) {
   });
 }
 
-// Live GitHub Profile & Repository Integration
+// Synthesized Web Audio API Terminal Sound Engine (muted by default)
+let soundEnabled = false;
+let audioCtx = null;
+const soundToggleBtn = document.getElementById("sound-toggle-btn");
+
+const updateSoundUI = () => {
+  if (!soundToggleBtn) return;
+  soundToggleBtn.textContent = soundEnabled ? "🔊" : "🔇";
+  soundToggleBtn.setAttribute("aria-pressed", String(soundEnabled));
+  soundToggleBtn.title = soundEnabled ? "Mute terminal audio (:sound)" : "Enable synthesized terminal audio (:sound)";
+};
+
+try {
+  soundEnabled = localStorage.getItem("nvim-sound") === "1";
+} catch (_) {}
+updateSoundUI();
+
+const playTermSound = (type = "click") => {
+  if (!soundEnabled || reduceMotion) return;
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtor) return;
+  try {
+    if (!audioCtx) audioCtx = new AudioCtor();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === "key") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(520 + Math.random() * 90, now);
+      gain.gain.setValueAtTime(0.03, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+      osc.start(now);
+      osc.stop(now + 0.03);
+    } else if (type === "chime") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.setValueAtTime(880, now + 0.06);
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (type === "eat") {
+      osc.type = "square";
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(990, now + 0.05);
+      gain.gain.setValueAtTime(0.03, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    } else if (type === "gameover") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(90, now + 0.25);
+      gain.gain.setValueAtTime(0.04, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.start(now);
+      osc.stop(now + 0.27);
+    } else {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(740, now);
+      gain.gain.setValueAtTime(0.03, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    }
+  } catch (_) {}
+};
+
+const toggleSound = (force) => {
+  soundEnabled = typeof force === "boolean" ? force : !soundEnabled;
+  try {
+    localStorage.setItem("nvim-sound", soundEnabled ? "1" : "0");
+  } catch (_) {}
+  updateSoundUI();
+  if (soundEnabled) playTermSound("chime");
+  return soundEnabled;
+};
+
+if (soundToggleBtn) {
+  soundToggleBtn.addEventListener("click", () => toggleSound());
+}
+
+// Live GitHub Profile & Repository Integration + Language Breakdown Bar
 let cachedGitHub = null;
+const LANG_COLORS = {
+  Python: "#7aa2f7",
+  JavaScript: "#e0af68",
+  HTML: "#f7768e",
+  CSS: "#bb9af7",
+  TypeScript: "#73daca",
+  Shell: "#9ece6a",
+  C: "#ff9e64",
+  "C++": "#ff9e64",
+  Java: "#f7768e"
+};
+
 (async function loadGitHubProfile() {
   const username = "ShreyashJathar";
   const profileUrl = `https://api.github.com/users/${username}`;
-  const reposUrl = `https://api.github.com/users/${username}/repos?sort=updated&per_page=6`;
+  const reposUrl = `https://api.github.com/users/${username}/repos?sort=updated&per_page=30`;
   const setText = (id, value) => {
     const el = document.getElementById(id);
     if (el) el.textContent = value;
   };
   const repoHost = document.getElementById("github-repos-list");
+  const langBar = document.getElementById("github-langs-bar");
+  const langLegend = document.getElementById("github-langs-legend");
+
   try {
     const [profileResponse, reposResponse] = await Promise.all([fetch(profileUrl), fetch(reposUrl)]);
     if (!profileResponse.ok || !reposResponse.ok) throw new Error("GitHub API unavailable");
     const profile = await profileResponse.json();
     const repos = await reposResponse.json();
-    cachedGitHub = { profile, repos };
+    const ownRepos = repos.filter((r) => !r.fork);
+
+    // Compute language breakdown weighted by repo size (fallback to 1)
+    const langWeights = {};
+    ownRepos.forEach((r) => {
+      if (!r.language) return;
+      langWeights[r.language] = (langWeights[r.language] || 0) + Math.max(1, r.size || 1);
+    });
+    const totalWeight = Object.values(langWeights).reduce((a, b) => a + b, 0);
+    const topLangs = Object.entries(langWeights)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, w]) => ({
+        name,
+        pct: totalWeight ? Math.max(1, Math.round((w / totalWeight) * 100)) : 0,
+        color: LANG_COLORS[name] || "#73daca"
+      }));
+
+    cachedGitHub = { profile, repos, topLangs };
 
     setText("github-bio", profile.bio || "Computer Science student building and learning through projects.");
     setText("github-repos", profile.public_repos ?? "—");
     setText("github-followers", profile.followers ?? "—");
     setText("github-following", profile.following ?? "—");
+
+    if (langBar && langLegend) {
+      if (topLangs.length) {
+        setText("github-langs-summary", `${ownRepos.length} repos analyzed`);
+        langBar.innerHTML = topLangs
+          .map((l) => `<span class="github-lang-seg" style="width:${l.pct}%;background:${l.color}" title="${l.name}: ${l.pct}%"></span>`)
+          .join("");
+        langLegend.innerHTML = topLangs
+          .map((l) => `<span class="github-lang-item"><i style="background:${l.color}"></i>${l.name} <small>${l.pct}%</small></span>`)
+          .join("");
+      } else {
+        setText("github-langs-summary", "Code");
+      }
+    }
 
     const avatar = document.getElementById("github-avatar");
     if (avatar && profile.avatar_url) {
@@ -526,17 +660,18 @@ let cachedGitHub = null;
     }
 
     if (repoHost) {
-      const topRepos = repos.filter((r) => !r.fork).slice(0, 4);
+      const topRepos = ownRepos.slice(0, 4);
       repoHost.innerHTML = topRepos.length
         ? topRepos
             .map(
-              (repo) => `<article class="github-repo"><h4><a href="${repo.html_url}" target="_blank" rel="noopener noreferrer">${repo.name}</a></h4><p>${repo.description || "Public project repository."}</p><div class="github-repo-meta"><span class="github-language"><i class="github-language-dot"></i>${repo.language || "Code"}</span><span>★ ${repo.stargazers_count}</span><span>⑂ ${repo.forks_count}</span></div></article>`
+              (repo) => `<article class="github-repo"><h4><a href="${repo.html_url}" target="_blank" rel="noopener noreferrer">${repo.name}</a></h4><p>${repo.description || "Public project repository."}</p><div class="github-repo-meta"><span class="github-language"><i class="github-language-dot" style="background:${LANG_COLORS[repo.language] || "#73daca"}"></i>${repo.language || "Code"}</span><span>★ ${repo.stargazers_count}</span><span>⑂ ${repo.forks_count}</span></div></article>`
             )
             .join("")
         : `<div class="github-empty">No public repositories found yet. <a href="https://github.com/${username}">Visit GitHub</a></div>`;
     }
   } catch (error) {
     setText("github-bio", "Explore my public projects and code on GitHub.");
+    setText("github-langs-summary", "Unavailable offline");
     if (repoHost) {
       repoHost.innerHTML = `<div class="github-empty">Live GitHub data couldn't load right now. <a href="https://github.com/${username}" target="_blank" rel="noopener noreferrer">Open GitHub profile ↗</a></div>`;
     }
@@ -594,10 +729,212 @@ const openTerminal = (initialCmd = "") => {
 
 const closeTerminal = () => {
   if (!modal) return;
+  if (typeof stopSnakeGame === "function") stopSnakeGame(true);
   modal.hidden = true;
   modal.setAttribute("aria-hidden", "true");
   setVimMode("NORMAL");
 };
+
+// Matrix Rain Fullscreen Easter Egg
+let matrixActive = false;
+let matrixRaf = 0;
+const matrixCanvas = document.getElementById("matrix-rain-bg");
+
+const toggleMatrixRain = (force) => {
+  if (!matrixCanvas) return false;
+  const next = typeof force === "boolean" ? force : !matrixActive;
+  matrixActive = next;
+  matrixCanvas.hidden = !matrixActive;
+
+  if (matrixActive) {
+    const mctx = matrixCanvas.getContext("2d");
+    const chars = "01アイウエオカキクケコサシスセソタチツテトSHREYASH<>/{}[]";
+    let cols = 0;
+    let drops = [];
+    const fontSize = 14;
+
+    const setup = () => {
+      matrixCanvas.width = window.innerWidth;
+      matrixCanvas.height = window.innerHeight;
+      cols = Math.ceil(matrixCanvas.width / fontSize);
+      drops = Array.from({ length: cols }, () => Math.floor(Math.random() * -30));
+    };
+    setup();
+    window.addEventListener("resize", setup);
+
+    let lastStep = 0;
+    const drawMatrix = (now) => {
+      if (!matrixActive) return;
+      if (now - lastStep > 45) {
+        lastStep = now;
+        const colors = getThemeColors();
+        mctx.fillStyle = "rgba(8, 11, 18, 0.14)";
+        mctx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+        mctx.font = `${fontSize}px "JetBrains Mono", monospace`;
+
+        for (let i = 0; i < drops.length; i++) {
+          const ch = chars[Math.floor(Math.random() * chars.length)];
+          mctx.fillStyle = i % 5 === 0 ? colors.accent2 : "#4ade80";
+          mctx.fillText(ch, i * fontSize, drops[i] * fontSize);
+          if (drops[i] * fontSize > matrixCanvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+          drops[i]++;
+        }
+      }
+      matrixRaf = requestAnimationFrame(drawMatrix);
+    };
+    matrixRaf = requestAnimationFrame(drawMatrix);
+  } else if (matrixRaf) {
+    cancelAnimationFrame(matrixRaf);
+  }
+  return matrixActive;
+};
+
+// Playable Retro ASCII Snake Game inside :terminal
+const snakeStage = document.getElementById("snake-stage");
+const snakeBoard = document.getElementById("snake-board");
+const snakeScoreEl = document.getElementById("snake-score");
+const snakeBestEl = document.getElementById("snake-best");
+const snakeExitBtn = document.getElementById("snake-exit-btn");
+
+let snakeRunning = false;
+let snakeTimer = 0;
+let snakeDir = { x: 1, y: 0 };
+let snakeNextDir = { x: 1, y: 0 };
+let snakeCells = [];
+let snakeFood = { x: 10, y: 5 };
+let snakeScore = 0;
+let snakeBest = 0;
+try {
+  snakeBest = Number(localStorage.getItem("nvim-snake-best") || 0);
+} catch (_) {}
+
+const SW = 22;
+const SH = 11;
+
+const renderSnakeBoard = (gameOver = false) => {
+  if (!snakeBoard) return;
+  let out = "┌" + "─".repeat(SW) + "┐\n";
+  for (let y = 0; y < SH; y++) {
+    let row = "│";
+    for (let x = 0; x < SW; x++) {
+      const isHead = snakeCells[0] && snakeCells[0].x === x && snakeCells[0].y === y;
+      const isBody = !isHead && snakeCells.some((c) => c.x === x && c.y === y);
+      const isFood = snakeFood.x === x && snakeFood.y === y;
+      row += isHead ? "@" : isBody ? "o" : isFood ? "*" : " ";
+    }
+    out += row + "│\n";
+  }
+  out += "└" + "─".repeat(SW) + "┘";
+  if (gameOver) out += "\nGAME OVER — press any arrow/WASD or tap ▲▼◀▶ to restart";
+  snakeBoard.textContent = out;
+  if (snakeScoreEl) snakeScoreEl.textContent = String(snakeScore);
+  if (snakeBestEl) snakeBestEl.textContent = String(snakeBest);
+};
+
+const spawnSnakeFood = () => {
+  let fx = 0;
+  let fy = 0;
+  do {
+    fx = Math.floor(Math.random() * SW);
+    fy = Math.floor(Math.random() * SH);
+  } while (snakeCells.some((c) => c.x === fx && c.y === fy));
+  snakeFood = { x: fx, y: fy };
+};
+
+const stepSnake = () => {
+  if (!snakeRunning) return;
+  snakeDir = snakeNextDir;
+  const head = { x: snakeCells[0].x + snakeDir.x, y: snakeCells[0].y + snakeDir.y };
+
+  if (
+    head.x < 0 ||
+    head.x >= SW ||
+    head.y < 0 ||
+    head.y >= SH ||
+    snakeCells.some((c) => c.x === head.x && c.y === head.y)
+  ) {
+    snakeRunning = false;
+    clearInterval(snakeTimer);
+    playTermSound("gameover");
+    renderSnakeBoard(true);
+    return;
+  }
+
+  snakeCells.unshift(head);
+  if (head.x === snakeFood.x && head.y === snakeFood.y) {
+    snakeScore += 10;
+    if (snakeScore > snakeBest) {
+      snakeBest = snakeScore;
+      try {
+        localStorage.setItem("nvim-snake-best", String(snakeBest));
+      } catch (_) {}
+    }
+    playTermSound("eat");
+    spawnSnakeFood();
+  } else {
+    snakeCells.pop();
+  }
+  renderSnakeBoard(false);
+};
+
+const startSnakeGame = () => {
+  if (!snakeStage || !termOutput) return;
+  clearInterval(snakeTimer);
+  snakeCells = [
+    { x: 6, y: 5 },
+    { x: 5, y: 5 },
+    { x: 4, y: 5 }
+  ];
+  snakeDir = { x: 1, y: 0 };
+  snakeNextDir = { x: 1, y: 0 };
+  snakeScore = 0;
+  spawnSnakeFood();
+  snakeRunning = true;
+  termOutput.hidden = true;
+  snakeStage.hidden = false;
+  renderSnakeBoard(false);
+  snakeTimer = setInterval(stepSnake, 135);
+};
+
+const stopSnakeGame = (silent = false) => {
+  clearInterval(snakeTimer);
+  const wasVisible = snakeStage && !snakeStage.hidden;
+  snakeRunning = false;
+  if (snakeStage) snakeStage.hidden = true;
+  if (termOutput) termOutput.hidden = false;
+  if (!silent && wasVisible) {
+    printTerm(`<span class="t-val">snake.sh</span> exited (score: <span class="t-cmd">${snakeScore}</span>, best: ${snakeBest})`);
+  }
+};
+
+const setSnakeDirection = (dir) => {
+  if (!snakeStage || snakeStage.hidden) return;
+  if (!snakeRunning) {
+    startSnakeGame();
+    return;
+  }
+  if (dir === "up" && snakeDir.y !== 1) snakeNextDir = { x: 0, y: -1 };
+  else if (dir === "down" && snakeDir.y !== -1) snakeNextDir = { x: 0, y: 1 };
+  else if (dir === "left" && snakeDir.x !== 1) snakeNextDir = { x: -1, y: 0 };
+  else if (dir === "right" && snakeDir.x !== -1) snakeNextDir = { x: 1, y: 0 };
+  playTermSound("key");
+};
+
+if (snakeExitBtn) {
+  snakeExitBtn.addEventListener("click", () => {
+    stopSnakeGame(false);
+    if (termInput) termInput.focus();
+  });
+}
+
+document.querySelectorAll(".snake-dpad button[data-dir]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const dir = btn.getAttribute("data-dir");
+    if (dir) setSnakeDirection(dir);
+  });
+});
 
 cmdTriggers.forEach((btn) => {
   if (btn) btn.addEventListener("click", () => openTerminal());
@@ -617,6 +954,9 @@ const executeCommand = (raw) => {
   const input = raw.trim();
   if (!input) return;
 
+  if (snakeStage && !snakeStage.hidden) stopSnakeGame(true);
+  playTermSound("key");
+
   cmdHistory.unshift(input);
   historyIdx = -1;
   printTerm(`<span class="t-cmd">shreyash@portfolio:~$</span> ${input.replace(/</g, "&lt;")}`);
@@ -633,13 +973,17 @@ const executeCommand = (raw) => {
           `  <span class="t-cmd">whoami</span>          Show bio &amp; education\n` +
           `  <span class="t-cmd">skills</span>          List technical toolkit\n` +
           `  <span class="t-cmd">projects</span>        View featured projects &amp; links\n` +
-          `  <span class="t-cmd">github</span>          Show live GitHub stats\n` +
+          `  <span class="t-cmd">github</span>          Show live GitHub stats &amp; languages\n` +
           `  <span class="t-cmd">contact</span>         Show email &amp; social links\n` +
           `  <span class="t-cmd">open &lt;sec&gt;</span>      Jump to home|about|skills|projects|github|journey|contact\n` +
           `  <span class="t-cmd">theme [name]</span>    Cycle or set theme (tokyonight|gruvbox|catppuccin|matrix)\n` +
           `  <span class="t-cmd">dither</span>          Replay Bayer 4x4 pixel dither reveal\n` +
           `  <span class="t-cmd">morph</span>           Morph Hero ASCII particle shape\n` +
           `  <span class="t-cmd">canvas</span>          Toggle Spatial / Infinite Canvas navigation\n` +
+          `  <span class="t-cmd">snake</span>           Play retro ASCII Snake inside terminal\n` +
+          `  <span class="t-cmd">matrix</span>          Toggle fullscreen Matrix digital rain\n` +
+          `  <span class="t-cmd">sound [on|off]</span>  Toggle synthesized terminal audio\n` +
+          `  <span class="t-cmd">banner</span>          Print ASCII identity banner\n` +
           `  <span class="t-cmd">clear</span>           Clear terminal screen\n` +
           `  <span class="t-cmd">q</span> / <span class="t-cmd">exit</span>        Close terminal`
       );
@@ -677,10 +1021,12 @@ const executeCommand = (raw) => {
     case "github":
       if (cachedGitHub?.profile) {
         const p = cachedGitHub.profile;
+        const langsStr = (cachedGitHub.topLangs || []).map((l) => `${l.name} (${l.pct}%)`).join(" · ");
         printTerm(
-          `<span class="t-key">GitHub:</span>   <a href="${p.html_url}" target="_blank" rel="noopener noreferrer">@${p.login}</a>\n` +
-            `<span class="t-key">Repos:</span>    ${p.public_repos} public\n` +
-            `<span class="t-key">Followers:</span> ${p.followers} · <span class="t-key">Following:</span> ${p.following}`
+          `<span class="t-key">GitHub:</span>    <a href="${p.html_url}" target="_blank" rel="noopener noreferrer">@${p.login}</a>\n` +
+            `<span class="t-key">Repos:</span>     ${p.public_repos} public\n` +
+            `<span class="t-key">Followers:</span> ${p.followers} · <span class="t-key">Following:</span> ${p.following}` +
+            (langsStr ? `\n<span class="t-key">Languages:</span> ${langsStr}` : "")
         );
       } else {
         printTerm(
@@ -713,6 +1059,7 @@ const executeCommand = (raw) => {
     case "morph":
       if (typeof morphAsciiNext === "function") {
         const nextShape = morphAsciiNext();
+        playTermSound("chime");
         printTerm(`<span class="t-val">ascii-morph</span> -> <span class="t-cmd">${nextShape}</span>`);
       }
       break;
@@ -721,6 +1068,32 @@ const executeCommand = (raw) => {
     case "spatial":
       closeTerminal();
       if (typeof toggleSpatialMode === "function") toggleSpatialMode();
+      break;
+
+    case "snake":
+      startSnakeGame();
+      break;
+
+    case "matrix": {
+      const state = arg === "on" ? toggleMatrixRain(true) : arg === "off" ? toggleMatrixRain(false) : toggleMatrixRain();
+      playTermSound("chime");
+      printTerm(`<span class="t-val">matrix-rain</span> ${state ? "<span class='t-cmd'>ENABLED</span>" : "disabled"}`);
+      break;
+    }
+
+    case "sound": {
+      const s = arg === "on" ? toggleSound(true) : arg === "off" ? toggleSound(false) : toggleSound();
+      printTerm(`<span class="t-val">audio</span> ${s ? "<span class='t-cmd'>ON 🔊</span>" : "MUTED 🔇"}`);
+      break;
+    }
+
+    case "banner":
+      printTerm(
+        `<span class="t-val">╔══════════════════════════════════════╗\n` +
+          `║  SHREYASH JATHAR · shreyashjathar.com ║\n` +
+          `║  B.Sc. CS · Full-Stack &amp; Automation   ║\n` +
+          `╚══════════════════════════════════════╝</span>`
+      );
       break;
 
     case "open":
@@ -803,6 +1176,12 @@ window.addEventListener("keydown", (e) => {
   }
 
   if (e.key === "Escape") {
+    if (snakeStage && !snakeStage.hidden) {
+      e.preventDefault();
+      stopSnakeGame(false);
+      if (termInput) termInput.focus();
+      return;
+    }
     if (modal && !modal.hidden) {
       e.preventDefault();
       closeTerminal();
@@ -815,26 +1194,84 @@ window.addEventListener("keydown", (e) => {
     }
   }
 
+  if (modal && !modal.hidden && snakeStage && !snakeStage.hidden) {
+    const k = e.key.toLowerCase();
+    if (k === "arrowup" || k === "w") { e.preventDefault(); setSnakeDirection("up"); return; }
+    if (k === "arrowdown" || k === "s") { e.preventDefault(); setSnakeDirection("down"); return; }
+    if (k === "arrowleft" || k === "a") { e.preventDefault(); setSnakeDirection("left"); return; }
+    if (k === "arrowright" || k === "d") { e.preventDefault(); setSnakeDirection("right"); return; }
+    if (k === "q") { e.preventDefault(); stopSnakeGame(false); if (termInput) termInput.focus(); return; }
+  }
+
   if (!typingInForm && e.key === ":" && modal && modal.hidden) {
     e.preventDefault();
     openTerminal();
   }
 });
 
-// Contact Form: prepares a mailto draft (no backend service required).
+// Direct-Send Contact Form via FormSubmit AJAX (no mailto redirect)
 const contactForm = document.getElementById("contact-form");
 if (contactForm) {
-  contactForm.addEventListener("submit", (event) => {
+  contactForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const name = document.getElementById("contact-name")?.value.trim() || "";
     const email = document.getElementById("contact-email")?.value.trim() || "";
     const subject = document.getElementById("contact-subject")?.value.trim() || "Portfolio contact";
     const message = document.getElementById("contact-message")?.value.trim() || "";
-    const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
-    const url = `mailto:shreyashjathar1@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    const honey = contactForm.querySelector('input[name="_honey"]')?.value || "";
+    const submitBtn = document.getElementById("contact-submit-btn");
     const note = document.getElementById("contact-form-note");
-    if (note) note.textContent = "Opening your email app with the message prepared…";
-    window.location.href = url;
+
+    if (honey) return; // Honeypot spam trap
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = "[..] transmitting <span>...</span>";
+    }
+    if (note) {
+      note.className = "form-note";
+      note.textContent = "Sending message directly to shreyashjathar1@gmail.com…";
+    }
+
+    try {
+      const response = await fetch("https://formsubmit.co/ajax/shreyashjathar1@gmail.com", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          _subject: `[shreyashjathar.com] ${subject}`,
+          message,
+          _template: "table"
+        })
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || data.success === "false") {
+        throw new Error(data.message || "Delivery failed");
+      }
+
+      playTermSound("chime");
+      if (note) {
+        note.className = "form-note is-success";
+        note.textContent = "[✓] 200 OK — Message sent! Thank you for reaching out.";
+      }
+      contactForm.reset();
+    } catch (err) {
+      const mailtoFallback = `mailto:shreyashjathar1@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`)}`;
+      if (note) {
+        note.className = "form-note is-error";
+        note.innerHTML = `[!] Could not send directly right now. <a href="${mailtoFallback}">Click here to send via your email app ↗</a>`;
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = "./send-message.sh <span>↗</span>";
+      }
+    }
   });
 }
 
